@@ -1,4 +1,5 @@
 using CurexMind.API.Abstractions.Consts;
+using CurexMind.API.Authentication;
 using CurexMind.API.Contracts.Clinic.Respones;
 using CurexMind.API.Contracts.Doctors.Requests;
 using CurexMind.API.Contracts.Doctors.Respones;
@@ -57,7 +58,8 @@ namespace CurexMind.API.Controllers
 
         
         [HttpPost]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize]
+        [HasPermission(Permissions.Doctors.Manage)]
         [ProducesResponseType(typeof(DoctorDetailsResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> CreateDoctor(
@@ -78,7 +80,8 @@ namespace CurexMind.API.Controllers
 
         
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize]
+        [HasPermission(Permissions.Doctors.Manage)]
         [ProducesResponseType(typeof(DoctorDetailsResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> UpdateDoctor(
@@ -97,7 +100,8 @@ namespace CurexMind.API.Controllers
 
         
         [HttpDelete("{id:guid}")]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize]
+        [HasPermission(Permissions.Doctors.Manage)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> DeleteDoctor(Guid id, CancellationToken cancellationToken)
         {

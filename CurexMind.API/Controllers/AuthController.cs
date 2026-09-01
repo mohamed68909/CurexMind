@@ -1,7 +1,6 @@
 using CurexMind.API.Contracts.Authentications.Requests;
 using CurexMind.API.Contracts.Authentications.Respones;
 using CurexMind.API.Services.Interface;
-using Google.Apis.Auth.OAuth2.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -15,7 +14,7 @@ namespace CurexMind.API.Controllers
         private readonly IAuthService _authServices = authServices;
         [HttpPost("sign-up")]
         [AllowAnonymous]
-      
+        [EnableRateLimiting("AuthLimiter")]
         [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

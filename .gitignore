@@ -375,4 +375,16 @@ appsettings.Development.json
 secrets.json
 
 # Screenshots / Image Design folder
-image/
+image/
+
+# Next.js and Frontend build directories
+.next/
+out/
+dist/
+build/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+

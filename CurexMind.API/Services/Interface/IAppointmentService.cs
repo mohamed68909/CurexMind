@@ -2,7 +2,6 @@ using CurexMind.API.Abstractions;
 using CurexMind.API.Contracts.Appinments.Requests;
 using CurexMind.API.Contracts.Appinments.Respones;
 using CurexMind.API.Contracts.Appointments.Responses;
-using CurexMind.API.Contracts.Appointments.Responses.CurexMind.API.Contracts.Appointments.Responses;
 
 namespace CurexMind.API.Services.Interface
 {

@@ -10,20 +10,39 @@ namespace CurexMind.API.Validations.Doctors
         {
             RuleFor(x => x.FullName)
                 .NotEmpty().WithMessage("Full name is required.")
-                .MaximumLength(100).WithMessage("Full name must not exceed 100 characters.");
+                .MaximumLength(150).WithMessage("Full name must not exceed 150 characters.");
 
             RuleFor(x => x.Email)
                 .NotEmpty().WithMessage("Email is required.")
                 .EmailAddress().WithMessage("A valid email address is required.");
 
             RuleFor(x => x.PhoneNumber)
-                .NotEmpty().WithMessage("Phone number is required.");
+                .NotEmpty().WithMessage("Phone number is required.")
+                .Matches(@"^(\+20|0)?1[0125][0-9]{8}$").WithMessage("Phone number must be a valid Egyptian mobile number.");
 
             RuleFor(x => x.UserName)
                 .NotEmpty().WithMessage("Username is required.");
 
+            RuleFor(x => x.Password)
+                .NotEmpty().WithMessage("Password is required.")
+                .Matches(CurexMind.API.Abstractions.Consts.RegexPatterns.Password)
+                .WithMessage("Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one digit, and one special character.");
+
+            RuleFor(x => x.LicenseNumber)
+                .NotEmpty().WithMessage("Medical License Number is required.")
+                .MaximumLength(100).WithMessage("License number cannot exceed 100 characters.");
+
+            RuleFor(x => x.Qualifications)
+                .MaximumLength(500).WithMessage("Qualifications cannot exceed 500 characters.");
+
+            RuleFor(x => x.Certifications)
+                .MaximumLength(500).WithMessage("Certifications cannot exceed 500 characters.");
+
             RuleFor(x => x.Specialization)
                 .NotEmpty().WithMessage("Specialization is required.");
+
+            RuleFor(x => x.ConsultationDurationMinutes)
+                .InclusiveBetween(5, 180).WithMessage("Consultation duration must be between 5 and 180 minutes.");
 
             RuleFor(x => x.ClinicId)
                 .NotEmpty().WithMessage("Clinic is required.");
@@ -55,17 +74,31 @@ namespace CurexMind.API.Validations.Doctors
         {
             RuleFor(x => x.FullName)
                 .NotEmpty().WithMessage("Full name is required.")
-                .MaximumLength(100).WithMessage("Full name must not exceed 100 characters.");
+                .MaximumLength(150).WithMessage("Full name must not exceed 150 characters.");
 
             RuleFor(x => x.Email)
                 .NotEmpty().WithMessage("Email is required.")
                 .EmailAddress().WithMessage("A valid email address is required.");
 
             RuleFor(x => x.PhoneNumber)
-                .NotEmpty().WithMessage("Phone number is required.");
+                .NotEmpty().WithMessage("Phone number is required.")
+                .Matches(@"^(\+20|0)?1[0125][0-9]{8}$").WithMessage("Phone number must be a valid Egyptian mobile number.");
+
+            RuleFor(x => x.LicenseNumber)
+                .NotEmpty().WithMessage("Medical License Number is required.")
+                .MaximumLength(100).WithMessage("License number cannot exceed 100 characters.");
+
+            RuleFor(x => x.Qualifications)
+                .MaximumLength(500).WithMessage("Qualifications cannot exceed 500 characters.");
+
+            RuleFor(x => x.Certifications)
+                .MaximumLength(500).WithMessage("Certifications cannot exceed 500 characters.");
 
             RuleFor(x => x.Specialization)
                 .NotEmpty().WithMessage("Specialization is required.");
+
+            RuleFor(x => x.ConsultationDurationMinutes)
+                .InclusiveBetween(5, 180).WithMessage("Consultation duration must be between 5 and 180 minutes.");
 
             RuleFor(x => x.Price)
                 .GreaterThan(0).WithMessage("Price must be greater than 0.");

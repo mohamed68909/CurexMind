@@ -1,0 +1,353 @@
+'use client';
+
+import React, { useEffect, useRef, useState, use } from 'react';
+import { useRouter } from 'next/navigation';
+import Swal from 'sweetalert2';
+import { apiClient } from '@/api/apiClient';
+import { ArrowLeft, Edit, Save, Loader2, Pen, User } from 'lucide-react';
+
+interface PatientData {
+  patientId: string;
+  fullName: string;
+  gender: number;
+  socialStatus: number;
+  dateOfBirth: string;
+  phoneNumber: string;
+  email: string;
+  nationalId: string;
+  address: string;
+  notes: string;
+  profileImageUrl: string;
+}
+
+export default function EditPatientPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const resolvedParams = use(params);
+  const id = resolvedParams.id;
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [form, setForm] = useState({
+    FullName: '',
+    Gender: '',
+    SocialStatus: '',
+    DateOfBirth: '',
+    PhoneNumber: '',
+    Email: '',
+    NationalId: '',
+    Address: '',
+    Notes: '',
+  });
+
+  useEffect(() => {
+    if (!id) return;
+    apiClient
+      .get(`/api/Patients/${id}`)
+      .then((res: any) => {
+        const p: PatientData = res.data?.data ?? res.data;
+        if (!p) return;
+        setForm({
+          FullName: p.fullName ?? '',
+          Gender: String(p.gender ?? ''),
+          SocialStatus: String(p.socialStatus ?? ''),
+          DateOfBirth: p.dateOfBirth ? p.dateOfBirth.split('T')[0] : '',
+          PhoneNumber: p.phoneNumber ?? '',
+          Email: p.email ?? '',
+          NationalId: p.nationalId ?? '',
+          Address: p.address ?? '',
+          Notes: p.notes ?? '',
+        });
+        if (p.profileImageUrl) setImagePreview(p.profileImageUrl);
+      })
+      .catch(() => {
+        Swal.fire({
+          title: 'Error',
+          text: 'Failed to load patient data.',
+          icon: 'error',
+        });
+        router.push('/patients');
+      })
+      .finally(() => setIsLoading(false));
+  }, [id, router]);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onload = (ev) => setImagePreview(ev.target?.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    const formData = new FormData();
+    formData.append('PatientId', id);
+    formData.append('FullName', form.FullName);
+    formData.append('Gender', form.Gender);
+    if (form.SocialStatus) formData.append('SocialStatus', form.SocialStatus);
+    formData.append('DateOfBirth', new Date(form.DateOfBirth).toISOString());
+    formData.append('PhoneNumber', form.PhoneNumber);
+    formData.append('Email', form.Email);
+    if (form.NationalId) formData.append('NationalId', form.NationalId);
+    if (form.Address) formData.append('Address', form.Address);
+    if (form.Notes) formData.append('Notes', form.Notes);
+    if (imageFile) formData.append('ProfileImageUrl', imageFile);
+
+    try {
+      await apiClient.put(`/api/Patients/${id}`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      await Swal.fire({
+        title: 'Updated!',
+        text: 'Patient information saved.',
+        icon: 'success',
+      });
+      router.push('/patients');
+    } catch (err: any) {
+      const msg =
+        err.response?.data?.errors?.[0]?.message ??
+        err.response?.data?.title ??
+        'Update failed.';
+      Swal.fire({ title: 'Error', text: msg, icon: 'error' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center space-y-3">
+          <Loader2 className="w-10 h-10 text-brand-600 animate-spin mx-auto" />
+          <p className="text-slate-500 text-sm">Loading patient data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white font-cairo">
+            Edit Patient
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-cairo">
+            Update the patient registration information
+          </p>
+        </div>
+        <button
+          onClick={() => router.push('/patients')}
+          className="flex items-center gap-2 px-4 py-2 border border-slate-200 dark:border-dark-border rounded-xl text-slate-600 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Patients
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="bg-white dark:bg-dark-surface rounded-2xl border border-slate-200 dark:border-dark-border shadow-sm overflow-hidden">
+          <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-dark-border font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <Edit className="h-5 w-5 text-brand-600" /> Patient Information
+          </div>
+          <div className="p-6 md:p-8">
+            <div className="flex justify-center mb-8">
+              <div className="relative">
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-24 h-24 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex items-center justify-center cursor-pointer overflow-hidden hover:border-brand-400 transition-colors"
+                  style={
+                    imagePreview
+                      ? {
+                          backgroundImage: `url(${imagePreview})`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                        }
+                      : {}
+                  }
+                >
+                  {!imagePreview && (
+                    <User className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center border-2 border-white dark:border-slate-900 shadow hover:bg-brand-700 transition-colors"
+                >
+                  <Pen className="h-3.5 w-3.5" />
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageChange}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+              {[
+                {
+                  label: 'Patient Name',
+                  name: 'FullName',
+                  type: 'text',
+                  required: true,
+                  placeholder: 'Enter full name',
+                },
+                {
+                  label: 'Phone Number',
+                  name: 'PhoneNumber',
+                  type: 'tel',
+                  required: true,
+                  placeholder: 'e.g. 01012345678',
+                },
+                {
+                  label: 'Email Address',
+                  name: 'Email',
+                  type: 'email',
+                  required: true,
+                  placeholder: 'example@email.com',
+                },
+                {
+                  label: 'National ID',
+                  name: 'NationalId',
+                  type: 'text',
+                  placeholder: 'Enter national ID',
+                },
+                {
+                  label: 'Address',
+                  name: 'Address',
+                  type: 'text',
+                  placeholder: 'Enter full address',
+                },
+              ].map((field) => (
+                <div key={field.name} className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    {field.label}
+                    {field.required && <span className="text-red-500 ml-1">*</span>}
+                  </label>
+                  <input
+                    name={field.name}
+                    type={field.type}
+                    value={(form as any)[field.name]}
+                    onChange={handleChange}
+                    required={field.required}
+                    placeholder={field.placeholder}
+                    className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                  />
+                </div>
+              ))}
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Date of Birth <span className="text-red-500">*</span>
+                </label>
+                <input
+                  name="DateOfBirth"
+                  type="date"
+                  value={form.DateOfBirth}
+                  onChange={handleChange}
+                  required
+                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Gender <span className="text-red-500">*</span>
+                </label>
+                <select
+                  name="Gender"
+                  value={form.Gender}
+                  onChange={handleChange}
+                  required
+                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                >
+                  <option value="" disabled>
+                    Select gender
+                  </option>
+                  <option value="1">Male</option>
+                  <option value="2">Female</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Social Status
+                </label>
+                <select
+                  name="SocialStatus"
+                  value={form.SocialStatus}
+                  onChange={handleChange}
+                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                >
+                  <option value="">Select status</option>
+                  <option value="1">Single</option>
+                  <option value="2">Married</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5 md:col-span-2">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Notes
+                </label>
+                <textarea
+                  name="Notes"
+                  value={form.Notes}
+                  onChange={handleChange}
+                  rows={3}
+                  placeholder="Enter any relevant patient notes..."
+                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition resize-y"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 pb-8">
+          <button
+            type="button"
+            onClick={() => router.push('/patients')}
+            className="px-6 py-2.5 border border-slate-200 dark:border-dark-border rounded-xl text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-300 text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 shadow-md"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" /> Save Changes
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

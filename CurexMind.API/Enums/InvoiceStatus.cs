@@ -4,6 +4,7 @@ namespace CurexMind.API.Enums
     {
         Paid = 1,
         Due,
+        Unpaid = Due,
         Partial
     }
 }

@@ -1,12 +1,15 @@
 using CurexMind.API.Abstractions;
 using CurexMind.API.Abstractions.Consts;
+using CurexMind.API.Authentication;
 using CurexMind.API.Contracts.Operation.Response;
 using CurexMind.API.Contracts.Patient.Requests;
 using CurexMind.API.Contracts.Patient.Respones;
 using CurexMind.API.Contracts.Patient.Responses;
+using CurexMind.API.Extentions;
 using CurexMind.API.Services.Interface;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using PatientResponseDto = CurexMind.API.Contracts.Patient.Respones.PatientResponseDto;
 
@@ -14,7 +17,6 @@ namespace CurexMind.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
     public class PatientsController : ControllerBase
     {
         private readonly IPatientService _patientService;
@@ -28,9 +30,9 @@ namespace CurexMind.API.Controllers
             _validator = validator;
         }
 
-       
         [HttpGet]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize]
+        [HasPermission(Permissions.Patients.View)]
         [ProducesResponseType(typeof(PagedPatientResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetPatientsAsync(
             [FromQuery] string? search,
@@ -41,10 +43,10 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
-        
         [HttpGet("{id:guid}")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize]
         [ProducesResponseType(typeof(PatientResponseDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetPatientById(Guid id)
         {
             if (!User.HasAccessToPatient(id))
@@ -55,12 +57,12 @@ namespace CurexMind.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize]
+        [HasPermission(Permissions.Patients.Create)]
         [ProducesResponseType(typeof(PatientCreateResponseDto), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> CreatePatientAsync([FromForm] PatientRequestDto request, CancellationToken cancellationToken)
         {
-            // Validate request using FluentValidation before calling the service
             var validation = await _validator.ValidateAsync(request, cancellationToken);
             if (!validation.IsValid)
                 return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
@@ -73,9 +75,8 @@ namespace CurexMind.API.Controllers
                 : result.ToProblem();
         }
 
-       
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize]
         [ProducesResponseType(typeof(PatientResponseDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> UpdatePatientAsync(Guid id, [FromForm] PatientRequestDto request)
@@ -83,7 +84,6 @@ namespace CurexMind.API.Controllers
             if (!User.HasAccessToPatient(id))
                 return Forbid();
 
-            // Validate request using FluentValidation before calling the service
             var validation = await _validator.ValidateAsync(request);
             if (!validation.IsValid)
                 return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
@@ -92,9 +92,9 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
-       
         [HttpDelete("{id:guid}")]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize]
+        [HasPermission(Permissions.Patients.Delete)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> DeletePatientAsync(Guid id, CancellationToken cancellationToken)
         {
@@ -102,9 +102,9 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? NoContent() : result.ToProblem();
         }
 
-        
         [HttpGet("{patientId:guid}/appointments")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize]
+        [HasPermission(Permissions.Patients.View)]
         public async Task<IActionResult> GetAllAppointmentsByPatientIdAsync(Guid patientId)
         {
             if (!User.HasAccessToPatient(patientId))
@@ -114,9 +114,9 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
-        
         [HttpGet("{patientId:guid}/invoices")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize]
+        [HasPermission(Permissions.Invoices.View)]
         public async Task<IActionResult> GetAllInvoicesByPatientId(Guid patientId)
         {
             if (!User.HasAccessToPatient(patientId))
@@ -126,9 +126,9 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
-       
         [HttpGet("{patientId:guid}/stays")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize]
+        [HasPermission(Permissions.Patients.View)]
         public async Task<IActionResult> GetAllStaysByPatientIdAsync(Guid patientId)
         {
             if (!User.HasAccessToPatient(patientId))

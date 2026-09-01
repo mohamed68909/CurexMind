@@ -4,7 +4,8 @@ namespace CurexMind.API.EntitiesConfigurations
     {
         public void Configure(EntityTypeBuilder<Clinic> builder)
         {
-            // 🔸 Properties
+            builder.HasKey(c => c.Id);
+
             builder.Property(c => c.Name)
                    .IsRequired()
                    .HasMaxLength(100);
@@ -14,17 +15,23 @@ namespace CurexMind.API.EntitiesConfigurations
                    .HasMaxLength(255);
 
             builder.Property(c => c.Description)
-                   .IsRequired()
                    .HasMaxLength(500);
 
+            builder.Property(c => c.PhoneNumber)
+                   .HasMaxLength(50);
+
+            builder.Property(c => c.Email)
+                   .HasMaxLength(150);
+
+            builder.Property(c => c.WorkingDays)
+                   .HasMaxLength(200);
+
             builder.Property(c => c.CreatedDate)
-                   .IsRequired()
-                   .HasDefaultValueSql("GETDATE()");
+                   .IsRequired();
 
             builder.Property(c => c.IsActive)
                    .IsRequired();
 
-           
             builder.HasMany(c => c.Appointments)
                    .WithOne(a => a.Clinic)
                    .HasForeignKey(a => a.ClinicId)
@@ -35,7 +42,16 @@ namespace CurexMind.API.EntitiesConfigurations
                    .HasForeignKey(r => r.ClinicId)
                    .OnDelete(DeleteBehavior.NoAction);
 
-          
+            builder.HasMany(c => c.Rooms)
+                   .WithOne(r => r.Clinic)
+                   .HasForeignKey(r => r.ClinicId)
+                   .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasMany(c => c.StaffMembers)
+                   .WithOne(u => u.Clinic)
+                   .HasForeignKey(u => u.ClinicId)
+                   .OnDelete(DeleteBehavior.SetNull);
+
             builder.HasIndex(c => c.Name)
                    .IsUnique()
                    .HasDatabaseName("IX_ClinicName");
@@ -43,76 +59,53 @@ namespace CurexMind.API.EntitiesConfigurations
             builder.HasIndex(c => c.IsActive)
                    .HasDatabaseName("IX_ClinicIsActive");
 
-
             builder.HasData(
-
- new Clinic
- {
-     Id = Guid.Parse("33333333-3333-3333-3333-333333333333"),
-     Name = "Main Clinic",
-     Description = "This is the main clinic located in the city center.",
-     Location = "123 Main St, Cityville",
-     IsActive = true,
-     CreatedDate = new DateTime(2025, 9, 15),
- },
-
-
-     new Clinic
-       {
-           Id = Guid.Parse("33333333-3333-3333-3333-333333333002"),
-           Name = "Downtown Clinic",
-           Description = "Downtown branch providing general medicine and pediatrics.",
-           Location = "456 Downtown Ave, Cityville",
-           IsActive = true,
-           CreatedDate = new DateTime(2025, 9, 15),
-       },
-       new Clinic
-       {
-           Id = Guid.Parse("33333333-3333-3333-3333-333333333003"),
-           Name = "Uptown Clinic",
-           Description = "Uptown clinic specializing in cardiology and neurology.",
-           Location = "789 Uptown Rd, Cityville",
-           IsActive = true,
-           CreatedDate = new DateTime(2025, 9, 15),
-       },
-       new Clinic
-       {
-           Id = Guid.Parse("33333333-3333-3333-3333-333333333004"),
-           Name = "Eastside Clinic",
-           Description = "Eastside clinic for dermatology and orthopedics.",
-           Location = "321 Eastside Blvd, Cityville",
-           IsActive = true,
-           CreatedDate = new DateTime(2025, 9, 15),
-       },
-       new Clinic
-       {
-           Id = Guid.Parse("33333333-3333-3333-3333-333333333005"),
-           Name = "West End Clinic",
-           Description = "West End clinic offering gynecology and ENT services.",
-           Location = "654 West End St, Cityville",
-           IsActive = true,
-           CreatedDate = new DateTime(2025, 9, 15),
-       },
-       new Clinic
-       {
-           Id = Guid.Parse("33333333-3333-3333-3333-333333333006"),
-           Name = "Riverside Clinic",
-           Description = "Riverside clinic focusing on ophthalmology and psychiatry.",
-           Location = "987 Riverside Dr, Cityville",
-           IsActive = true,
-           CreatedDate = new DateTime(2025, 9, 15),
-       },
-       new Clinic
-       {
-           Id = Guid.Parse("33333333-3333-3333-3333-333333333007"),
-           Name = "Greenfield Clinic",
-           Description = "Greenfield clinic offering comprehensive medical care.",
-           Location = "159 Greenfield Ln, Cityville",
-           IsActive = true,
-           CreatedDate = new DateTime(2025, 9, 15),
-       }
-   );
-
+                new Clinic
+                {
+                    Id = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+                    Name = "Main Clinic",
+                    Description = "This is the main clinic located in the city center.",
+                    Location = "123 Main St, Cityville",
+                    PhoneNumber = "01011112222",
+                    Email = "main@curexmind.com",
+                    OpeningTime = new TimeSpan(8, 0, 0),
+                    ClosingTime = new TimeSpan(22, 0, 0),
+                    WorkingDays = "Saturday,Sunday,Monday,Tuesday,Wednesday,Thursday",
+                    IsActive = true,
+                    CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, DateTimeKind.Utc),
+                    CreatedById = "system"
+                },
+                new Clinic
+                {
+                    Id = Guid.Parse("33333333-3333-3333-3333-333333333002"),
+                    Name = "Downtown Clinic",
+                    Description = "Downtown branch providing general medicine and pediatrics.",
+                    Location = "456 Downtown Ave, Cityville",
+                    PhoneNumber = "01022223333",
+                    Email = "downtown@curexmind.com",
+                    OpeningTime = new TimeSpan(9, 0, 0),
+                    ClosingTime = new TimeSpan(21, 0, 0),
+                    WorkingDays = "Saturday,Sunday,Monday,Tuesday,Wednesday,Thursday",
+                    IsActive = true,
+                    CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, DateTimeKind.Utc),
+                    CreatedById = "system"
+                },
+                new Clinic
+                {
+                    Id = Guid.Parse("33333333-3333-3333-3333-333333333003"),
+                    Name = "Uptown Clinic",
+                    Description = "Uptown clinic specializing in cardiology and neurology.",
+                    Location = "789 Uptown Rd, Cityville",
+                    PhoneNumber = "01033334444",
+                    Email = "uptown@curexmind.com",
+                    OpeningTime = new TimeSpan(9, 0, 0),
+                    ClosingTime = new TimeSpan(21, 0, 0),
+                    WorkingDays = "Saturday,Sunday,Monday,Tuesday,Wednesday,Thursday",
+                    IsActive = true,
+                    CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, DateTimeKind.Utc),
+                    CreatedById = "system"
+                }
+            );
         }
     }
 }

@@ -1,3 +1,5 @@
+using CurexMind.API.Enums;
+
 namespace CurexMind.API.Contracts.Doctors.Respones
 {
     public record DoctorDetailsResponse
@@ -5,6 +7,13 @@ namespace CurexMind.API.Contracts.Doctors.Respones
         public Guid Id { get; init; }
         public string FullName { get; init; } = string.Empty;
         public string Specialization { get; init; } = string.Empty;
+        public string? SubSpecialty { get; init; }
+        public string LicenseNumber { get; init; } = string.Empty;
+        public string Qualifications { get; init; } = string.Empty;
+        public string Certifications { get; init; } = string.Empty;
+        public Gender Gender { get; init; }
+        public int ConsultationDurationMinutes { get; init; }
+        public Guid ClinicId { get; init; }
         public string? ClinicName { get; init; }
         public decimal Price { get; init; }
         public string Languages { get; init; } = string.Empty;
@@ -32,5 +41,4 @@ namespace CurexMind.API.Contracts.Doctors.Respones
         public string Comment { get; init; } = string.Empty;
         public DateTime CreatedAt { get; init; }
     }
-
 }

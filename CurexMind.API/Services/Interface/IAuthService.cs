@@ -1,7 +1,6 @@
 using CurexMind.API.Abstractions;
 using CurexMind.API.Contracts.Authentications.Requests;
 using CurexMind.API.Contracts.Authentications.Respones;
-using Google.Apis.Auth.OAuth2.Requests;
 
 namespace CurexMind.API.Services.Interface
 {
@@ -13,5 +12,6 @@ namespace CurexMind.API.Services.Interface
         Task<Result<AuthResponse>> SignUpAsync(SignUpRequest request, CancellationToken cancellationToken);
         Task<Result> RevokeAsync(LogOutRequest request);
         Task<Result<AuthResponse>> GenerateRefreshTokenAsync(RefreshTokenRequest request, CancellationToken cancellationToken = default);
+        Task<int> CleanupExpiredTokensAsync(CancellationToken cancellationToken = default);
     }
 }

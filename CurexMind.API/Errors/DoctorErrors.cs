@@ -34,16 +34,17 @@ namespace CurexMind.API.Errors
             500
         );
 
-        public static readonly Error DeleteFailed = new(
-            "Doctor.DeleteFailed",
-            "Failed to delete doctor",
-            500
+        public static readonly Error DuplicateLicenseNumber = new(
+            "Doctor.DuplicateLicenseNumber",
+            "A doctor with this license number already exists.",
+            400
         );
+
         public static readonly Error UserNotFound = new(
-    "Doctor.UserNotFound",
-    "The specified user does not exist",
-    404
-);
+            "Doctor.UserNotFound",
+            "The specified user does not exist",
+            404
+        );
 
     }
 }

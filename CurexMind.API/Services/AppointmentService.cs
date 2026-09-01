@@ -3,7 +3,6 @@ using CurexMind.API.Contracts.Appinments.Requests;
 using CurexMind.API.Contracts.Appinments.Respones;
 
 using CurexMind.API.Contracts.Appointments.Responses;
-using CurexMind.API.Contracts.Appointments.Responses.CurexMind.API.Contracts.Appointments.Responses;
 using CurexMind.API.Contracts.Doctors.Respones;
 using CurexMind.API.Errors;
 using CurexMind.API.Services.Interface;
@@ -34,11 +33,8 @@ namespace CurexMind.API.Services
             if (doctor == null) return Result.Failure<AppointmentDto>(AppointmentErrors.InvalidDoctor);
             if (request.Date < DateTime.UtcNow.Date) return Result.Failure<AppointmentDto>(AppointmentErrors.InvalidDate);
 
-            var conflict = await _context.Appointments.AnyAsync(a =>
-                a.DoctorId == request.DoctorId &&
-                a.AppointmentDate == request.Date.Date &&
-                a.AppointmentTime == request.Time &&
-                !a.IsDeleted, cancel);
+            var duration = request.DurationMinutes > 0 ? request.DurationMinutes : 30;
+            var conflict = await HasConflictAsync(request.DoctorId, request.Date, request.Time, duration, null, cancel);
 
             if (conflict) return Result.Failure<AppointmentDto>(AppointmentErrors.AlreadyExists);
 
@@ -82,14 +78,16 @@ namespace CurexMind.API.Services
             var appointment = await _context.Appointments
                 .FirstOrDefaultAsync(a => a.Id == request.AppointmentId && !a.IsDeleted, cancel);
 
-            if (appointment == null) return Result.Failure(AppointmentErrors.NotFound);
+            var duration = request.DurationMinutes > 0 ? request.DurationMinutes : 30;
+            var conflict = await HasConflictAsync(request.DoctorId, request.Date, request.Time, duration, request.AppointmentId, cancel);
+            if (conflict) return Result.Failure(AppointmentErrors.AlreadyExists);
 
             appointment.PatientId = request.PatientId;
             appointment.DoctorId = request.DoctorId;
             appointment.ClinicId = request.ClinicId;
             appointment.AppointmentDate = request.Date.Date;
             appointment.AppointmentTime = request.Time;
-            appointment.Duration = request.DurationMinutes;
+            appointment.Duration = duration;
             appointment.Type = request.AppointmentType;
             appointment.Status = request.Status ?? AppointmentStatus.Waiting;
             appointment.Notes = request.Notes;
@@ -314,11 +312,8 @@ GetMyAppointmentsAsync(
             if (doctor == null) return Result.Failure<ResponserAppointmentDto>(AppointmentErrors.InvalidDoctor);
             if (request.Date < DateTime.UtcNow.Date) return Result.Failure<ResponserAppointmentDto>(AppointmentErrors.InvalidDate);
 
-            var conflict = await _context.Appointments.AnyAsync(a =>
-                a.DoctorId == doctor.Id &&
-                a.AppointmentDate == request.Date.Date &&
-                a.AppointmentTime == request.Time &&
-                !a.IsDeleted, cancel);
+            var duration = 30;
+            var conflict = await HasConflictAsync(doctor.Id, request.Date, request.Time, duration, null, cancel);
 
             if (conflict) return Result.Failure<ResponserAppointmentDto>(AppointmentErrors.AlreadyExists);
 
@@ -330,7 +325,7 @@ GetMyAppointmentsAsync(
                 ClinicId = doctor.ClinicId,
                 AppointmentDate = request.Date.Date,
                 AppointmentTime = request.Time,
-                Duration = 30,
+                Duration = duration,
                 Type = request.ConsultationType == "Video_Consultation" ? AppointmentType.First_Visit : AppointmentType.Initial_Exam,
                 Status = AppointmentStatus.Waiting,
                 Notes = request.ReasonForVisit,
@@ -344,6 +339,35 @@ GetMyAppointmentsAsync(
             {
                 AppointmentId = appointment.Id,
            
+            });
+        }
+
+        private async Task<bool> HasConflictAsync(
+            Guid doctorId,
+            DateTime date,
+            TimeSpan startTime,
+            int durationMinutes,
+            Guid? excludeAppointmentId = null,
+            CancellationToken cancel = default)
+        {
+            var requestedDuration = durationMinutes > 0 ? durationMinutes : 30;
+            var requestedEnd = startTime.Add(TimeSpan.FromMinutes(requestedDuration));
+
+            var existingAppointments = await _context.Appointments
+                .Where(a => a.DoctorId == doctorId &&
+                            a.AppointmentDate == date.Date &&
+                            a.Status != AppointmentStatus.Cancel &&
+                            (excludeAppointmentId == null || a.Id != excludeAppointmentId))
+                .Select(a => new { a.Id, a.AppointmentTime, a.Duration })
+                .ToListAsync(cancel);
+
+            return existingAppointments.Any(a =>
+            {
+                var existingStart = a.AppointmentTime;
+                var existingDuration = a.Duration > 0 ? a.Duration : 30;
+                var existingEnd = existingStart.Add(TimeSpan.FromMinutes(existingDuration));
+
+                return existingStart < requestedEnd && existingEnd > startTime;
             });
         }
 

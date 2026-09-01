@@ -6,9 +6,7 @@ using CurexMind.API.Contracts.Authentications.Respones;
 using CurexMind.API.Errors;
 using CurexMind.API.Helpers;
 using CurexMind.API.Services.Interface;
-using CurexMind.API.Services.Interface;
 using Google.Apis.Auth;
-using Google.Apis.Auth.OAuth2.Requests;
 using Mapster;
 using System.Security.Cryptography;
 
@@ -146,7 +144,15 @@ public class AuthService(
             return Result.Failure<AuthResponse>(UserErrors.InvalidToken);
 
         if (refreshToken.RevokedOn is not null)
+        {
+            // Security: Potential token reuse / replay attack. Invalidate all active tokens for this user
+            foreach (var activeToken in user.RefreshTokens.Where(rt => rt.RevokedOn is null))
+            {
+                activeToken.RevokedOn = DateTime.UtcNow;
+            }
+            await _userManager.UpdateAsync(user);
             return Result.Failure<AuthResponse>(UserErrors.RefreshTokenAlreadyRevoked);
+        }
 
         if (refreshToken.ExpiresOn <= DateTime.UtcNow)
             return Result.Failure<AuthResponse>(UserErrors.RefreshTokenExpired);
@@ -156,13 +162,42 @@ public class AuthService(
         return Result.Success(response);
     }
 
+    public async Task<int> CleanupExpiredTokensAsync(CancellationToken cancellationToken = default)
+    {
+        var threshold = DateTime.UtcNow.AddDays(-7);
+        var usersWithOldTokens = await _context.Users
+            .Include(u => u.RefreshTokens)
+            .Where(u => u.RefreshTokens.Any(rt => (rt.ExpiresOn < threshold) || (rt.RevokedOn != null && rt.RevokedOn < threshold)))
+            .ToListAsync(cancellationToken);
+
+        int count = 0;
+        foreach (var user in usersWithOldTokens)
+        {
+            var tokensToRemove = user.RefreshTokens
+                .Where(rt => (rt.ExpiresOn < threshold) || (rt.RevokedOn != null && rt.RevokedOn < threshold))
+                .ToList();
+
+            foreach (var t in tokensToRemove)
+            {
+                user.RefreshTokens.Remove(t);
+                count++;
+            }
+        }
+
+        if (count > 0)
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        return count;
+    }
+
     private async Task<IEnumerable<string>> GetRolesAsync(ApplicationUser user) =>
      await _userManager.GetRolesAsync(user);
     private static string GenerateRefreshToken() =>
     Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
     private async Task<AuthResponse> GetAuthResponse(ApplicationUser user)
     {
-        var userRoles = await GetRolesAsync(user);
+        var userRoles = (await GetRolesAsync(user)).ToList();
 
         string? patientId = null;
         string? doctorId = null;
@@ -183,7 +218,9 @@ public class AuthService(
             doctorId = doctor.Id.ToString();
         }
 
-        var (token, expiresIn) = _jwtProvider.GenerateToken(user, userRoles, doctorId, patientId);
+        var permissions = Permissions.GetPermissionsForRoles(userRoles);
+
+        var (token, expiresIn) = _jwtProvider.GenerateToken(user, userRoles, doctorId, patientId, permissions: permissions);
         var refreshToken = GenerateRefreshToken();
         var refreshTokenExpiration = DateTime.UtcNow.AddDays(_refreshTokenExpirationDays);
         user.RefreshTokens.Add(new RefreshToken

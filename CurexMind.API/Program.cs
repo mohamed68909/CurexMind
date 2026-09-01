@@ -1,7 +1,10 @@
 using CurexMind.API;
+using CurexMind.API.Middlewares;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 
 namespace CurexMind.API
 {
@@ -21,33 +24,52 @@ namespace CurexMind.API
                 {
                     policy
                         .WithOrigins(
-                            "http://127.0.0.1:5500",          // Local Frontend
-                            "http://localhost:5173",          // Local React App
-                            "http://127.0.0.1:5173",          // Local React App IP
+                            "http://localhost:3000",          // Next.js App
+                            "http://127.0.0.1:3000",          // Next.js App IP
+                            "http://localhost:5173",          // Local React Vite
+                            "http://127.0.0.1:5173",          // Local React Vite IP
+                            "http://127.0.0.1:5500",          // Local Live Server
+                            "http://localhost:5000",          // Local HTTP
+                            "http://localhost:5252",          // Local API
                             "https://mohamed68909.github.io", // GitHub Pages
                             "https://CurexMind.netlify.app")  // Netlify
                         .AllowAnyHeader()
-                        .AllowAnyMethod();
+                        .AllowAnyMethod()
+                        .AllowCredentials();
                 });
             });
             builder.Services.AddRateLimiter(options =>
             {
-                // Fix: Use OnRejected callback instead of a manual middleware after UseRateLimiter().
-                // Writing to the response after UseRateLimiter() causes an InvalidOperationException
-                // because the response has already started.
                 options.OnRejected = async (context, cancellationToken) =>
                 {
                     context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                    context.HttpContext.Response.ContentType = "text/plain";
-                    await context.HttpContext.Response.WriteAsync(
-                        "Too many login attempts. Please try again later.",
-                        cancellationToken);
+                    context.HttpContext.Response.ContentType = "application/problem+json";
+
+                    var correlationId = context.HttpContext.Response.Headers["X-Correlation-ID"].FirstOrDefault()
+                        ?? context.HttpContext.Items["X-Correlation-ID"]?.ToString()
+                        ?? Guid.NewGuid().ToString();
+
+                    var problem = new ProblemDetails
+                    {
+                        Status = StatusCodes.Status429TooManyRequests,
+                        Title = "Too Many Requests",
+                        Detail = "Too many requests. Please try again later.",
+                        Instance = context.HttpContext.Request.Path,
+                        Type = "https://httpstatuses.com/429"
+                    };
+                    problem.Extensions["correlationId"] = correlationId;
+                    problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+
+                    var json = JsonSerializer.Serialize(problem, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+                    await context.HttpContext.Response.WriteAsync(json, cancellationToken);
                 };
 
                 options.AddPolicy("AuthLimiter", httpContext =>
                 {
-                    // Use X-Forwarded-For header if available (handles reverse proxies)
-                    var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    // Use X-Forwarded-For header if available (handles reverse proxies and test isolation)
+                    var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+                        ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                        ?? "unknown";
 
                     return RateLimitPartition.GetFixedWindowLimiter(
                         partitionKey: ip,
@@ -61,6 +83,8 @@ namespace CurexMind.API
             });
             var app = builder.Build();
 
+            app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
             app.UseForwardedHeaders(new ForwardedHeadersOptions
             {
                 ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
@@ -70,9 +94,11 @@ namespace CurexMind.API
             app.UseSwagger();
             app.UseSwaggerUI();
 
-            app.UseHttpsRedirection();
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHttpsRedirection();
+            }
 
-            
             app.UseCors("AllowFrontend");
 
             app.UseRateLimiter();

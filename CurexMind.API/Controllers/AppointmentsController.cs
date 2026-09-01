@@ -74,6 +74,21 @@ public class AppointmentsController : ControllerBase
     [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
     public async Task<IActionResult> DeleteAppointment([FromRoute] Guid appointmentId, CancellationToken cancel)
     {
+        if (!User.IsAdmin())
+        {
+            var appointmentResult = await _appointmentService.GetAppointmentsByIdAsync(appointmentId, cancel);
+            if (!appointmentResult.IsSuccess)
+                return appointmentResult.ToProblem();
+
+            var patientIdClaim = User.GetPatientId();
+            if (!patientIdClaim.HasValue ||
+                !Guid.TryParse(appointmentResult.Value.PatientSummary?.PatientId, out var appointmentPatientId) ||
+                appointmentPatientId != patientIdClaim.Value)
+            {
+                return Forbid();
+            }
+        }
+
         var result = await _appointmentService.DeleteAppointmentAsync(appointmentId, cancel);
         return result.IsSuccess ? NoContent() : result.ToProblem();
     }

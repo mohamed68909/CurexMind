@@ -6,7 +6,9 @@ namespace CurexMind.API.Enums
         Waiting,
         Missed,
         Cancel,
-        Completed
-
+        Cancelled = Cancel,
+        Completed,
+        CheckedIn,
+        NoShow
     }
 }

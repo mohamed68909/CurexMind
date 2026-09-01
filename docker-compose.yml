@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # Microsoft SQL Server Database
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: curexmind-db
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Passw0rd
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql/data
+    networks:
+      - curexmind-network
+    restart: unless-stopped
+
+  # ASP.NET Core 9.0 Web API
+  api:
+    build:
+      context: .
+      dockerfile: CurexMind.API/Dockerfile
+    container_name: curexmind-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:5252
+      - ConnectionStrings__DefaultConnection=Server=mssql,1433;Database=CurexMindDb;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;
+    ports:
+      - "5252:5252"
+    depends_on:
+      - mssql
+    networks:
+      - curexmind-network
+    restart: unless-stopped
+
+  # Next.js 15 Web Application
+  web:
+    build:
+      context: ./CurexMind.Web
+      dockerfile: Dockerfile
+    container_name: curexmind-web
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:5252
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    networks:
+      - curexmind-network
+    restart: unless-stopped
+
+networks:
+  curexmind-network:
+    driver: bridge
+
+volumes:
+  mssql_data:
+    driver: local

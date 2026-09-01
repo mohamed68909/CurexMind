@@ -17,6 +17,12 @@ namespace CurexMind.API.Extentions
         public static bool IsAdmin(this ClaimsPrincipal user) =>
             user.IsInRole("Admin");
 
+        public static bool IsDoctor(this ClaimsPrincipal user) =>
+            user.IsInRole("Doctor");
+
+        public static bool IsReceptionist(this ClaimsPrincipal user) =>
+            user.IsInRole("Receptionist");
+
         public static bool IsPatient(this ClaimsPrincipal user) =>
             user.IsInRole("Patient");
 
@@ -26,10 +32,22 @@ namespace CurexMind.API.Extentions
             return Guid.TryParse(claim, out var guid) ? guid : null;
         }
 
+        public static Guid? GetDoctorId(this ClaimsPrincipal user)
+        {
+            var claim = user.FindFirstValue("doctorId");
+            return Guid.TryParse(claim, out var guid) ? guid : null;
+        }
+
         public static bool HasAccessToPatient(this ClaimsPrincipal user, Guid patientId)
         {
-            if (user.IsAdmin()) return true;
+            if (user.IsAdmin() || user.IsDoctor() || user.IsReceptionist()) return true;
             return user.GetPatientId() == patientId;
+        }
+
+        public static bool HasAccessToDoctor(this ClaimsPrincipal user, Guid doctorId)
+        {
+            if (user.IsAdmin() || user.IsReceptionist()) return true;
+            return user.GetDoctorId() == doctorId;
         }
     }
 }

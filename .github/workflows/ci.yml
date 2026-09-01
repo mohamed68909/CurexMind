@@ -1,0 +1,112 @@
+name: CurexMind CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+
+jobs:
+  # 1. Backend Tests & Build Job
+  backend-ci:
+    name: Backend CI (.NET 9)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore Dependencies
+        run: dotnet restore CurexMind.sln
+
+      - name: Build Solution
+        run: dotnet build CurexMind.sln --no-restore -c Release
+
+      - name: Run xUnit Unit & Integration Tests (103 Tests)
+        run: dotnet test CurexMind.sln --no-build -c Release --logger "trx;LogFileName=test_results.trx"
+
+  # 2. Next.js Web Tests & Build Job
+  web-ci:
+    name: Next.js 15 Web CI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: CurexMind.Web/package.json
+
+      - name: Install Web Dependencies
+        working-directory: ./CurexMind.Web
+        run: npm install
+
+      - name: Run Web Component & Store Tests (Vitest)
+        working-directory: ./CurexMind.Web
+        run: npm test
+
+      - name: Build Next.js Production Bundle
+        working-directory: ./CurexMind.Web
+        run: npm run build
+
+  # 3. Legacy Frontend Tests Job
+  frontend-ci:
+    name: Legacy Frontend Tests (Vitest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: CurexMind.Frontend/package.json
+
+      - name: Install Frontend Dependencies
+        working-directory: ./CurexMind.Frontend
+        run: npm install
+
+      - name: Run Frontend Tests
+        working-directory: ./CurexMind.Frontend
+        run: npx vitest run
+
+  # 4. Container Build Validation
+  docker-validation:
+    name: Docker Build Validation
+    runs-on: ubuntu-latest
+    needs: [backend-ci, web-ci]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: actions/docker-buildx-action@v3
+
+      - name: Build API Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./CurexMind.API/Dockerfile
+          push: false
+          tags: curexmind-api:test
+
+      - name: Build Web Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./CurexMind.Web
+          file: ./CurexMind.Web/Dockerfile
+          push: false
+          tags: curexmind-web:test

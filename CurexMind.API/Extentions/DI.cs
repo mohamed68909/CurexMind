@@ -1,15 +1,10 @@
 using CurexMind.API.Abstractions;
 using CurexMind.API.Helpers;
 using FluentValidation;
-
 using CurexMind.API.Services;
 using CurexMind.API.Services.Interface;
 using CurexMind.API.Services.Interfaces;
 using CurexMind.API.Settings;
-using CurexMind.API.Services;
-
-using CurexMind.API.Services;
-using CurexMind.API.Services.Interface;
 using Mapster;
 using MapsterMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -71,8 +66,12 @@ namespace CurexMind.API.Extentions
 
         private static IServiceCollection AddConnectionConfig(this IServiceCollection services, IConfiguration configuration)
         {
-            var connectionString = configuration.GetConnectionString("DefaultConnection") ??
-                  throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException("Connection string 'DefaultConnection' is missing, empty, or unconfigured. Please set 'ConnectionStrings:DefaultConnection' via Environment Variables or User Secrets.");
+            }
 
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(connectionString, sqlOptions =>
@@ -116,6 +115,11 @@ namespace CurexMind.API.Extentions
             var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ??
                 throw new InvalidOperationException($"Configuration section '{JwtOptions.SectionName}' not found or invalid.");
 
+            if (string.IsNullOrWhiteSpace(jwtOptions.Key) || jwtOptions.Key.Length < 32 || jwtOptions.Key == "YOUR_JWT_SECRET_KEY_AT_LEAST_32_CHARACTERS_LONG")
+            {
+                throw new InvalidOperationException("JWT Key is missing, default, or shorter than 32 characters. Please set a secure key (at least 32 characters) via Environment Variables ('Jwt__Key') or User Secrets.");
+            }
+
             services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -153,7 +157,32 @@ namespace CurexMind.API.Extentions
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<IImageFileService, ImageFileService>();
             services.AddScoped<IDashboardService, DashboardService>();
-        
+            services.AddScoped<IAccountService, AccountService>();
+            services.AddScoped<IClinicService, ClinicService>();
+            services.AddScoped<IStaffService, StaffService>();
+            services.AddScoped<IRoomService, RoomService>();
+            services.AddScoped<IPatientMedicalProfileService, PatientMedicalProfileService>();
+            services.AddScoped<IDoctorScheduleService, DoctorScheduleService>();
+            services.AddScoped<IPatientQueueService, PatientQueueService>();
+            services.AddScoped<IClinicalEncounterService, ClinicalEncounterService>();
+            services.AddScoped<IReceptionistWorkflowService, ReceptionistWorkflowService>();
+            services.AddScoped<IMedicalRecordsService, MedicalRecordsService>();
+            services.AddScoped<IInpatientService, InpatientService>();
+            services.AddScoped<ISurgeryService, SurgeryService>();
+            services.AddScoped<ILaboratoryService, LaboratoryService>();
+            services.AddScoped<IRadiologyService, RadiologyService>();
+            services.AddScoped<IPharmacyService, PharmacyService>();
+            services.AddScoped<IEmergencyDepartmentService, EmergencyDepartmentService>();
+            services.AddScoped<IBillingAndRcmService, BillingAndRcmService>();
+            services.AddScoped<IEmrCdssService, EmrCdssService>();
+            services.AddScoped<IInventoryAndCssdService, InventoryAndCssdService>();
+            services.AddScoped<IQualityAndSafetyService, QualityAndSafetyService>();
+            services.AddScoped<ITelemedicineAndRpmService, TelemedicineAndRpmService>();
+            services.AddScoped<IEmpiAndPortalService, EmpiAndPortalService>();
+            services.AddScoped<IClinicalTrialsAndBiobankService, ClinicalTrialsAndBiobankService>();
+
+            services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, CurexMind.API.Authentication.PermissionPolicyProvider>();
+            services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, CurexMind.API.Authentication.PermissionAuthorizationHandler>();
 
             return services;
         }
