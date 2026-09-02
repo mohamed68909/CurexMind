@@ -18,16 +18,6 @@ interface Doctor {
   clinicName: string;
 }
 
-const CLINICS: Clinic[] = [
-  { id: '33333333-3333-3333-3333-333333333333', name: 'Main Clinic' },
-  { id: '33333333-3333-3333-3333-333333333002', name: 'Downtown Clinic' },
-  { id: '33333333-3333-3333-3333-333333333003', name: 'Uptown Clinic' },
-  { id: '33333333-3333-3333-3333-333333333004', name: 'Eastside Clinic' },
-  { id: '33333333-3333-3333-3333-333333333005', name: 'West End Clinic' },
-  { id: '33333333-3333-3333-3333-333333333006', name: 'Riverside Clinic' },
-  { id: '33333333-3333-3333-3333-333333333007', name: 'Greenfield Clinic' },
-];
-
 export default function AddPatientPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -35,6 +25,7 @@ export default function AddPatientPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
 
+  const [clinics, setClinics] = useState<Clinic[]>([]);
   const [allDoctors, setAllDoctors] = useState<Doctor[]>([]);
   const [filteredDoctors, setFilteredDoctors] = useState<Doctor[]>([]);
   const [selectedClinicId, setSelectedClinicId] = useState('');
@@ -58,7 +49,16 @@ export default function AddPatientPage() {
 
   useEffect(() => {
     apiClient
-      .get('/api/Doctors?page=1&pageSize=10')
+      .get('/api/Clinics?page=1&pageSize=100')
+      .then((res: any) => {
+        const data =
+          res.data?.data ?? res.data?.items ?? (Array.isArray(res.data) ? res.data : []);
+        setClinics(data);
+      })
+      .catch(() => {});
+
+    apiClient
+      .get('/api/Doctors?page=1&pageSize=100')
       .then((res: any) => {
         const data =
           res.data?.data ?? res.data?.items ?? (Array.isArray(res.data) ? res.data : []);
@@ -69,11 +69,11 @@ export default function AddPatientPage() {
 
   const handleClinicChange = (clinicId: string) => {
     setSelectedClinicId(clinicId);
-    const clinic = CLINICS.find((c) => c.id === clinicId);
+    const clinic = clinics.find((c) => c.id === clinicId);
     const clinicName = clinic?.name ?? '';
     setFilteredDoctors(
       allDoctors.filter(
-        (d) => d.clinicName?.trim().toLowerCase() === clinicName.trim().toLowerCase()
+        (d) => !clinicName || d.clinicName?.trim().toLowerCase() === clinicName.trim().toLowerCase()
       )
     );
     setForm((f) => ({ ...f, DoctorId: '' }));
@@ -363,7 +363,7 @@ export default function AddPatientPage() {
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
                   <option value="">Select Clinic</option>
-                  {CLINICS.map((c) => (
+                  {clinics.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>

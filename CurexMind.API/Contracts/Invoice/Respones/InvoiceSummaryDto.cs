@@ -1,4 +1,4 @@
-﻿public class InvoiceSummaryDto
+public class InvoiceSummaryDto
 {
     public Guid InvoiceId { get; set; }
     public string InvoiceNumber { get; set; } = string.Empty;
@@ -15,4 +15,10 @@
 
     public string PaymentMethod { get; set; } = string.Empty;
     public string PaymentStatus { get; set; } = string.Empty;
+}
+
+public class ServiceTypeDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
 }

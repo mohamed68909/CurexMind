@@ -111,6 +111,7 @@ namespace CurexMind.API.Services
         public async Task<Result<PaymentResponse>> CancelPaymentAsync(
             Guid paymentId,
             string userId,
+            bool isAdmin = false,
             CancellationToken cancellationToken = default)
         {
             var payment = await _context.Payments
@@ -120,6 +121,9 @@ namespace CurexMind.API.Services
 
             if (payment is null)
                 return Result.Failure<PaymentResponse>(PaymentErrors.NotFound);
+
+            if (!isAdmin && payment.Patient?.UserId != userId)
+                return Result.Failure<PaymentResponse>(UserErrors.AccessDenied);
 
             if (payment.Status == PaymentStatus.Success)
                 return Result.Failure<PaymentResponse>(PaymentErrors.AlreadyPaid);

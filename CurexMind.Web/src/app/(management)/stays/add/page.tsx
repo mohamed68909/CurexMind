@@ -61,13 +61,21 @@ function AddStayContent() {
     setForm((prev) => ({ ...prev, startDate: now.toISOString().slice(0, 16) }));
   }, []);
 
+  const [availableRooms, setAvailableRooms] = useState<any[]>([]);
+
   useEffect(() => {
-    const loadPatients = async () => {
+    const loadData = async () => {
       try {
         setLoadingPatients(true);
         const res = await apiClient.get('/api/Patients?page=1&pageSize=100');
         const data = res.data?.items ?? res.data?.data ?? res.data ?? [];
         setPatients(data);
+
+        const roomRes = await apiClient.get('/api/Rooms?page=1&pageSize=100').catch(() => null);
+        if (roomRes) {
+          const rData = roomRes.data?.items ?? roomRes.data?.data ?? roomRes.data ?? [];
+          setAvailableRooms(rData);
+        }
       } catch (err) {
         console.error('Failed to load patients list:', err);
         Swal.fire({
@@ -79,7 +87,7 @@ function AddStayContent() {
         setLoadingPatients(false);
       }
     };
-    loadPatients();
+    loadData();
   }, []);
 
   useEffect(() => {

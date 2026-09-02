@@ -226,7 +226,7 @@ namespace CurexMind.API.Services
                 Id = d.Id,
                 FullName = d.FullName,
                 Specialization = d.Specialization,
-                ClinicName = d.Clinic.Name,
+                ClinicName = d.Clinic?.Name ?? string.Empty,
                 ProfileImageUrl = d.User?.ProfileImage?.StoredFileName ?? string.Empty,
                 Price = d.Price,
                 ReviewsCount = d.Reviews.Count,
@@ -251,7 +251,7 @@ namespace CurexMind.API.Services
         {
             var doctor = await _context.Doctors
                 .Include(d => d.User)
-                .ThenInclude(u => u.ProfileImage)
+                .ThenInclude(u => u!.ProfileImage)
                 .Include(d => d.Clinic)
                 .FirstOrDefaultAsync(d => d.Id == id, ct);
 
@@ -260,25 +260,22 @@ namespace CurexMind.API.Services
 
             var user = doctor.User;
 
-            // Validate Email/Phone
-            if (user.PhoneNumber != request.PhoneNumber &&
-                await _userManager.Users.AnyAsync(x => x.PhoneNumber == request.PhoneNumber, ct))
-                return Result.Failure<DoctorDetailsResponse>(UserErrors.DuplicatePhoneNumber);
+            if (user != null)
+            {
+                // Validate Email/Phone
+                if (user.PhoneNumber != request.PhoneNumber &&
+                    await _userManager.Users.AnyAsync(x => x.PhoneNumber == request.PhoneNumber, ct))
+                    return Result.Failure<DoctorDetailsResponse>(UserErrors.DuplicatePhoneNumber);
 
-            if (user.Email != request.Email &&
-                await _userManager.FindByEmailAsync(request.Email) != null)
-                return Result.Failure<DoctorDetailsResponse>(UserErrors.DuplicatedEmail);
+                if (user.Email != request.Email &&
+                    await _userManager.FindByEmailAsync(request.Email) != null)
+                    return Result.Failure<DoctorDetailsResponse>(UserErrors.DuplicatedEmail);
 
-            // Validate LicenseNumber uniqueness
-            if (!string.IsNullOrWhiteSpace(request.LicenseNumber) &&
-                await _context.Doctors.AnyAsync(d => d.Id != id && d.LicenseNumber.ToLower() == request.LicenseNumber.Trim().ToLower(), ct))
-                return Result.Failure<DoctorDetailsResponse>(DoctorErrors.DuplicateLicenseNumber);
-
-            // Update fields
-            user.FullName = request.FullName.Trim();
-            user.PhoneNumber = request.PhoneNumber.Trim();
-            user.Email = request.Email.Trim();
-            user.ClinicId = request.ClinicId;
+                user.FullName = request.FullName.Trim();
+                user.PhoneNumber = request.PhoneNumber.Trim();
+                user.Email = request.Email.Trim();
+                user.ClinicId = request.ClinicId;
+            }
 
             doctor.FullName = request.FullName.Trim();
             doctor.Specialization = request.Specialization.Trim();

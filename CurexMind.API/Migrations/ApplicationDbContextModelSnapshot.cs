@@ -22,59 +22,6 @@ namespace CurexMind.API.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("CurexMind.API.Entities.ApplicationRole", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("ConcurrencyStamp")
-                        .IsConcurrencyToken()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsDefault")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.Property<string>("NormalizedName")
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("NormalizedName")
-                        .IsUnique()
-                        .HasDatabaseName("RoleNameIndex")
-                        .HasFilter("[NormalizedName] IS NOT NULL");
-
-                    b.ToTable("AspNetRoles", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = "8757DDE1-DA74-4A92-9EEB-46C4A35AC090",
-                            ConcurrencyStamp = "F167EA47-FC22-4A47-81F9-1E21C11DB217",
-                            IsDefault = false,
-                            IsDeleted = false,
-                            Name = "Admin",
-                            NormalizedName = "ADMIN"
-                        },
-                        new
-                        {
-                            Id = "4D447E8A-B35A-4DAE-BCE3-4552BF828693",
-                            ConcurrencyStamp = "E9FD0D85-6770-4A99-B3A2-69158B9EF3D7",
-                            IsDefault = false,
-                            IsDeleted = false,
-                            Name = "Patient",
-                            NormalizedName = "PATIENT"
-                        });
-                });
-
             modelBuilder.Entity("CurexMind.API.Entities.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -82,6 +29,9 @@ namespace CurexMind.API.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -136,6 +86,8 @@ namespace CurexMind.API.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -280,23 +232,738 @@ namespace CurexMind.API.Migrations
                     b.ToTable("Appointments");
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.AspDrugPreAuth", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ApprovedDurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ClinicalIndication")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MicrobiologyCultureResult")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PrescriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RequestedByDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RestrictedDrugName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewedBySpecialistId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrescriptionId");
+
+                    b.HasIndex("RequestedByDoctorId");
+
+                    b.HasIndex("ReviewedBySpecialistId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "Status");
+
+                    b.ToTable("AspDrugPreAuths", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Bed", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BedNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DailyRateEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("RoomId", "BedNumber")
+                        .IsUnique();
+
+                    b.ToTable("Beds", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BedTransferLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FromBedId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("StayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ToBedId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("TransferDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TransferReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TransferredByStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromBedId");
+
+                    b.HasIndex("StayId");
+
+                    b.HasIndex("ToBedId");
+
+                    b.HasIndex("TransferredByStaffId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("BedTransferLogs", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BillingChargeItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ChargedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("EmergencyVisitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EncounterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsBilled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ServiceCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("StayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SurgeryBookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalAmountEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPriceEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmergencyVisitId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("StayId");
+
+                    b.HasIndex("SurgeryBookingId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "IsBilled");
+
+                    b.ToTable("BillingChargeItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BioSpecimenSample", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BoxNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("CheckedOutAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CheckedOutByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CheckoutReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CollectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FreezerIdentifier")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("GridCoordinate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RackNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SpecimenBarcode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("SpecimenType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("StorageTemperatureCelsius")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid?>("TrialSubjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("VolumeMl")
+                        .HasPrecision(8, 3)
+                        .HasColumnType("decimal(8,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CheckedOutByUserId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("SpecimenBarcode")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TrialSubjectId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("BioSpecimenSamples", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BiomedicalAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssetTag")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DepartmentLocation")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EquipmentName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastCalibrationDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastMaintenanceDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Manufacturer")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("NextCalibrationDueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextMaintenanceDueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SerialNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetTag")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("BiomedicalAssets", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BiomedicalMaintenanceLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BiomedicalAssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CalibrationCertificateNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("CostEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaintenanceType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PassedSafetyInspection")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ServiceDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TechnicianName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VendorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("WorkNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BiomedicalAssetId");
+
+                    b.HasIndex("ServiceDate");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("BiomedicalMaintenanceLogs", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.CashDrawerShift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("ActualClosingCash")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ReceptionistUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalCardCollected")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalCashCollected")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalRefunds")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("ReceptionistUserId", "Status")
+                        .HasDatabaseName("IX_CashDrawerShift_User_Status");
+
+                    b.ToTable("CashDrawerShifts", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ChronicCarePlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActionPlanNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("Condition")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("NextReviewDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PrimaryDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ReviewFrequencyMonths")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TargetBiometricGoals")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrimaryDoctorId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "Condition");
+
+                    b.ToTable("ChronicCarePlans", (string)null);
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Clinic", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<TimeSpan?>("ClosingTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedDate")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
                     b.Property<string>("Location")
@@ -309,6 +976,26 @@ namespace CurexMind.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<TimeSpan?>("OpeningTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UpdatedById1")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WorkingDays")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("IsActive")
@@ -318,72 +1005,2307 @@ namespace CurexMind.API.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_ClinicName");
 
+                    b.HasIndex("UpdatedById1");
+
                     b.ToTable("Clinics");
 
                     b.HasData(
                         new
                         {
                             Id = new Guid("33333333-3333-3333-3333-333333333333"),
-                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            ClosingTime = new TimeSpan(0, 22, 0, 0, 0),
+                            CreatedById = "system",
+                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedOn = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "This is the main clinic located in the city center.",
+                            Email = "main@curexmind.com",
                             IsActive = true,
+                            IsDeleted = false,
                             Location = "123 Main St, Cityville",
-                            Name = "Main Clinic"
+                            Name = "Main Clinic",
+                            OpeningTime = new TimeSpan(0, 8, 0, 0, 0),
+                            PhoneNumber = "01011112222",
+                            WorkingDays = "Saturday,Sunday,Monday,Tuesday,Wednesday,Thursday"
                         },
                         new
                         {
                             Id = new Guid("33333333-3333-3333-3333-333333333002"),
-                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            ClosingTime = new TimeSpan(0, 21, 0, 0, 0),
+                            CreatedById = "system",
+                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedOn = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Downtown branch providing general medicine and pediatrics.",
+                            Email = "downtown@curexmind.com",
                             IsActive = true,
+                            IsDeleted = false,
                             Location = "456 Downtown Ave, Cityville",
-                            Name = "Downtown Clinic"
+                            Name = "Downtown Clinic",
+                            OpeningTime = new TimeSpan(0, 9, 0, 0, 0),
+                            PhoneNumber = "01022223333",
+                            WorkingDays = "Saturday,Sunday,Monday,Tuesday,Wednesday,Thursday"
                         },
                         new
                         {
                             Id = new Guid("33333333-3333-3333-3333-333333333003"),
-                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            ClosingTime = new TimeSpan(0, 21, 0, 0, 0),
+                            CreatedById = "system",
+                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedOn = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Uptown clinic specializing in cardiology and neurology.",
+                            Email = "uptown@curexmind.com",
                             IsActive = true,
+                            IsDeleted = false,
                             Location = "789 Uptown Rd, Cityville",
-                            Name = "Uptown Clinic"
-                        },
-                        new
-                        {
-                            Id = new Guid("33333333-3333-3333-3333-333333333004"),
-                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Eastside clinic for dermatology and orthopedics.",
-                            IsActive = true,
-                            Location = "321 Eastside Blvd, Cityville",
-                            Name = "Eastside Clinic"
-                        },
-                        new
-                        {
-                            Id = new Guid("33333333-3333-3333-3333-333333333005"),
-                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "West End clinic offering gynecology and ENT services.",
-                            IsActive = true,
-                            Location = "654 West End St, Cityville",
-                            Name = "West End Clinic"
-                        },
-                        new
-                        {
-                            Id = new Guid("33333333-3333-3333-3333-333333333006"),
-                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Riverside clinic focusing on ophthalmology and psychiatry.",
-                            IsActive = true,
-                            Location = "987 Riverside Dr, Cityville",
-                            Name = "Riverside Clinic"
-                        },
-                        new
-                        {
-                            Id = new Guid("33333333-3333-3333-3333-333333333007"),
-                            CreatedDate = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Description = "Greenfield clinic offering comprehensive medical care.",
-                            IsActive = true,
-                            Location = "159 Greenfield Ln, Cityville",
-                            Name = "Greenfield Clinic"
+                            Name = "Uptown Clinic",
+                            OpeningTime = new TimeSpan(0, 9, 0, 0, 0),
+                            PhoneNumber = "01033334444",
+                            WorkingDays = "Saturday,Sunday,Monday,Tuesday,Wednesday,Thursday"
                         });
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalEncounter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChiefComplaint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DiagnosisNotes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EncounterDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FollowUpDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FollowUpInstructions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("HistoryOfPresentIllness")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSignedOff")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PhysicalExamination")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("PrimaryDiagnosisCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PrimaryDiagnosisName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("SignedOffAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SignedOffByDoctorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("SignedOffByDoctorId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("DoctorId", "EncounterDate")
+                        .HasDatabaseName("IX_ClinicalEncounter_Doctor_Date");
+
+                    b.HasIndex("PatientId", "EncounterDate")
+                        .HasDatabaseName("IX_ClinicalEncounter_Patient_Date");
+
+                    b.ToTable("ClinicalEncounters", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalHandoverSbar", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Assessment")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Background")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("HandoverTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReceivingStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Recommendation")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReportingStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Situation")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceivingStaffUserId");
+
+                    b.HasIndex("ReportingStaffUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "HandoverTime");
+
+                    b.ToTable("ClinicalHandoverSbars", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalProblem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClinicalNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("DiagnosedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DiagnosingDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Icd10Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ResolvedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiagnosingDoctorId");
+
+                    b.HasIndex("Icd10Code");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "Status");
+
+                    b.ToTable("ClinicalProblems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalTrialProtocol", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EligibilityCriteriaJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Phase")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PrincipalInvestigatorDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProtocolCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetEnrollment")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrincipalInvestigatorDoctorId");
+
+                    b.HasIndex("ProtocolCode")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("ClinicalTrialProtocols", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ControlledSubstanceLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DispensedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DispensingPharmacistId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MedicationCatalogItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("OrderingDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PrescriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("QuantityDispensed")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WitnessStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DispensingPharmacistId");
+
+                    b.HasIndex("OrderingDoctorId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("PrescriptionId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("WitnessStaffId");
+
+                    b.HasIndex("MedicationCatalogItemId", "DispensedAt");
+
+                    b.ToTable("ControlledSubstanceLogs", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.CorrectivePreventiveAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActionDescription")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ImplementedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsImplemented")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ResponsiblePersonName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("TargetCompletionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VerificationNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncidentId");
+
+                    b.HasIndex("IsImplemented");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("CorrectivePreventiveActions", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.CssdSterilizationCycle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AutoclaveMachineId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("BiologicalIndicatorPassed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ChemicalIndicatorPassed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CycleEndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CycleNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("CycleResult")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CycleStartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("OperatorStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("SterileExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SterilePacksCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SterilizationPressurePsi")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<decimal>("SterilizationTemperatureC")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CycleNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CycleResult");
+
+                    b.HasIndex("OperatorStaffUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("CssdSterilizationCycles", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DiagnosticOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClinicalIndication")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EncounterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("OrderType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OrderedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("OrderNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DiagnosticOrder_Number");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "OrderedDate")
+                        .HasDatabaseName("IX_DiagnosticOrder_Patient_Date");
+
+                    b.ToTable("DiagnosticOrders", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DiagnosticOrderItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DiagnosticOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ResultSummary")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TestCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TestName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiagnosticOrderId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("DiagnosticOrderItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DischargeSummary", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DischargeDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DischargeMedications")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DischargeType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DischargedByDoctorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("FinalDiagnosis")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("FinancialClearance")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FollowUpInstructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("HospitalCourse")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MedicalClearance")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NursingClearance")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PrimaryIcd10Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("StayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DischargedByDoctorId");
+
+                    b.HasIndex("StayId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("DischargeSummaries", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Doctor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Certifications")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ConsultationDurationMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("Gender")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Languages")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("LicenseNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Qualifications")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Specialization")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SubSpecialty")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("YearsOfExperience")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("LicenseNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DoctorLicenseNumber");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Doctors");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("22222222-2222-2222-2222-222222222222"),
+                            Bio = "",
+                            Certifications = "Board Certified Cardiologist (FACC)",
+                            ClinicId = new Guid("33333333-3333-3333-3333-333333333333"),
+                            ConsultationDurationMinutes = 30,
+                            CreatedById = "system",
+                            CreatedOn = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            FullName = "Dr. John Smith",
+                            Gender = 1,
+                            IsDeleted = false,
+                            Languages = "English, Spanish",
+                            LicenseNumber = "DOC-LIC-2025-001",
+                            Price = 0m,
+                            Qualifications = "MD in Cardiology, Cairo University",
+                            Specialization = "Cardiology",
+                            SubSpecialty = "Interventional Cardiology",
+                            UserId = "4E14506C-D3C0-4AE3-8616-5EB95A764358",
+                            YearsOfExperience = 12
+                        });
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DoctorLeave", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("DoctorId", "StartDate", "EndDate")
+                        .HasDatabaseName("IX_DoctorLeave_Dates");
+
+                    b.ToTable("DoctorLeaves", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DoctorSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxPatientsPerDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("SlotDurationMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(15);
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("DoctorId", "ClinicId", "DayOfWeek")
+                        .HasDatabaseName("IX_DoctorSchedule_Lookup");
+
+                    b.ToTable("DoctorSchedules", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyCodeActivation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AchievedRosc")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ActivatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ActivatedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CodeType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CprCyclesCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DefibrillationShocksCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EmergencyVisitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("EpinephrineDosesCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OutcomeNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid?>("ResuscitationLeaderDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RoscTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivatedByUserId");
+
+                    b.HasIndex("ResuscitationLeaderDoctorId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("EmergencyVisitId", "ActivatedAt");
+
+                    b.ToTable("EmergencyCodeActivations", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyContact", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AlternativePhoneNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Relationship")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId")
+                        .HasDatabaseName("IX_EmergencyContact_PatientId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("EmergencyContacts");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyStatOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid?>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmergencyVisitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ExecutedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExecutedByNurseUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ExecutionNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsExecuted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsStat")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OrderType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OrderedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("ExecutedByNurseUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("EmergencyVisitId", "IsExecuted");
+
+                    b.ToTable("EmergencyStatOrders", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyTriageAssessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("BloodPressureDiastolic")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BloodPressureSystolic")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EmergencyVisitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("EsiLevel")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GlasgowComaScaleGcs")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HasHighRiskRedFlags")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("HeartRateBpm")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<double?>("OxygenSaturationSpo2")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("PainScore0to10")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RespiratoryRate")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("TemperatureCelsius")
+                        .HasColumnType("float");
+
+                    b.Property<string>("TriageNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("TriageNurseUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TriageNurseUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("EmergencyVisitId", "AssessedAt");
+
+                    b.ToTable("EmergencyTriageAssessments", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyVisit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ArrivalMode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ArrivalTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AssignedBayName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("AssignedDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssignedNurseUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("BayType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ChiefComplaint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CurrentEsiLevel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DispositionNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("DispositionTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DispositionType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EmergencyAccessionNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUnidentifiedPatient")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TraumaAlias")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedDoctorId");
+
+                    b.HasIndex("AssignedNurseUserId");
+
+                    b.HasIndex("EmergencyAccessionNumber")
+                        .IsUnique();
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("CurrentEsiLevel", "Status");
+
+                    b.HasIndex("Status", "ArrivalTime");
+
+                    b.ToTable("EmergencyVisits", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EncounterAddendum", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DoctorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("EncounterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("EncounterAddendums", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EncounterSoapNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Assessment")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EncounterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Objective")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Plan")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Subjective")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EncounterId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("EncounterSoapNotes", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.HaiSurveillanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AntibiogramSensitivity")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DepartmentWard")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("DeviceDaysCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DiagnosedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InfectionControlNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("InfectionType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsInfectionControlled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PathogenIdentified")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InfectionControlNurseId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "InfectionType");
+
+                    b.ToTable("HaiSurveillanceRecords", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.IncidentRootCauseAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CompletedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ContributingFactors")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InvestigatedByStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Methodology")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PrimaryRootCause")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncidentId");
+
+                    b.HasIndex("InvestigatedByStaffUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("IncidentRootCauseAnalyses", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InpatientMarItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AdministeredByNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("AdministeredTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Dosage")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MedicationName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("PrescriptionItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Route")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ScheduledTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdministeredByNurseId");
+
+                    b.HasIndex("PrescriptionItemId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("StayId", "ScheduledTime");
+
+                    b.ToTable("InpatientMarItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InpatientRoundNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DietStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IvLinesCatheters")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("MobilityStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NurseStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("PainScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProgressNotes")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ShiftName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("StayId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NurseStaffId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("StayId", "RecordedAt");
+
+                    b.ToTable("InpatientRoundNotes", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InsuranceCompany", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ContactEmail")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PayerCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyName");
+
+                    b.HasIndex("PayerCode")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("InsuranceCompanies", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InsurancePlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AnnualDeductibleEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CoveragePercentage")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("FixedCoPayEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("InsuranceCompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MaxAnnualBenefitEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("NetworkTier")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("RequiresPriorAuthForRadiology")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RequiresPriorAuthForSurgery")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InsuranceCompanyId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("InsurancePlans", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.IntraOpLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CirculatingNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("ClosureTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Complications")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EstimatedBloodLossMl")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FluidsAdministeredMl")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("IncisionTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ScrubNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("SurgeryBookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SurgicalFindings")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UrineOutputMl")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CirculatingNurseId");
+
+                    b.HasIndex("ScrubNurseId");
+
+                    b.HasIndex("SurgeryBookingId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("IntraOpLogs", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ReorderLevelQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SafetyStockQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("StandardCostEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UnitOfMeasure")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Category");
+
+                    b.HasIndex("ItemCode")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("InventoryItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryStockBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("QuantityOnHand")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPriceEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiryDate");
+
+                    b.HasIndex("InventoryItemId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("WarehouseId", "InventoryItemId", "BatchNumber");
+
+                    b.ToTable("InventoryStockBatches", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryWarehouse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LocationType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("InventoryWarehouses", (string)null);
                 });
 
             modelBuilder.Entity("CurexMind.API.Entities.Invoice", b =>
@@ -525,6 +3447,672 @@ namespace CurexMind.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.LabSpecimen", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccessionNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("CollectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CollectedByStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CollectionTube")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DiagnosticOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReceivedByStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RejectionNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RejectionReason")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SpecimenType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccessionNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CollectedByStaffId");
+
+                    b.HasIndex("DiagnosticOrderId");
+
+                    b.HasIndex("ReceivedByStaffId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "Status");
+
+                    b.ToTable("LabSpecimens", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.LabTestParameterResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CriticalHigh")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CriticalLow")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("DeltaChangePercent")
+                        .HasColumnType("float");
+
+                    b.Property<Guid?>("DiagnosticOrderItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Flag")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeltaFlagged")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("LabSpecimenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("NumericValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("ParameterCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ParameterName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("PerformedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PerformedByTechId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("PreviousResultDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("PreviousValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("ReferenceRangeHigh")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("ReferenceRangeLow")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("TextValue")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiagnosticOrderItemId");
+
+                    b.HasIndex("PerformedByTechId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("LabSpecimenId", "ParameterCode");
+
+                    b.ToTable("LabTestParameterResults", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.LabVerificationReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("HasPanicValues")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPanicAlertNotified")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("LabSpecimenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PanicAcknowledgeNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("PanicAcknowledgedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PanicAcknowledgedByDoctorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("PathologistComments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VerifiedByDoctorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LabSpecimenId")
+                        .IsUnique();
+
+                    b.HasIndex("PanicAcknowledgedByDoctorId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("VerifiedByDoctorId");
+
+                    b.ToTable("LabVerificationReports", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicalClaim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AdjudicatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AppealNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<decimal>("ApprovedAmountEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ClaimNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DenialNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DenialReasonCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("EmergencyVisitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EncounterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("InsuranceShareEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PatientInsurancePolicyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("PatientShareEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PrimaryDiagnosis")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("PrimaryIcd10Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SecondaryIcd10Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("TotalClaimAmountEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaimNumber")
+                        .IsUnique();
+
+                    b.HasIndex("EmergencyVisitId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("PatientInsurancePolicyId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("Status", "SubmittedAt");
+
+                    b.ToTable("MedicalClaims", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicalClaimItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("ApprovedAmountEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsCovered")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MedicalClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ServiceCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("TotalAmountEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPriceEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalClaimId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("MedicalClaimItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicalRecordAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccessReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("AccessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AccessedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccessedByUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "AccessedAt")
+                        .HasDatabaseName("IX_MedicalRecordAuditLog_Patient_AccessedAt");
+
+                    b.ToTable("MedicalRecordAuditLogs", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicationCatalogItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AtcCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DosageForm")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GenericName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ReorderThreshold")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Route")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ScheduleClass")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Strength")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TradeName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("UnitPriceEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtcCode");
+
+                    b.HasIndex("GenericName");
+
+                    b.HasIndex("TradeName");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("MedicationCatalogItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicationInventoryBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MedicationCatalogItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("QuantityAvailable")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityReceived")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitCostEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("MedicationCatalogItemId", "ExpiryDate");
+
+                    b.ToTable("MedicationInventoryBatches", (string)null);
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Operation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -581,6 +4169,164 @@ namespace CurexMind.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.OperativeReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActivityOrders")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DietOrders")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DvtProphylaxisOrders")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PostOpAnalgesiaOrders")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PostOpDiagnosis")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PreOpDiagnosis")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ProcedureDescription")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReportedByDoctorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("SurgeryBookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WoundCareOrders")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportedByDoctorId");
+
+                    b.HasIndex("SurgeryBookingId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("OperativeReports", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PacuRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ActivityScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AdmissionTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CirculationScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConsciousnessScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DischargeDestination")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DischargeTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NurseNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("O2SaturationScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PacuNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("RespirationScore")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SurgeryBookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PacuNurseId");
+
+                    b.HasIndex("SurgeryBookingId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PacuRecords", (string)null);
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Patient", b =>
                 {
                     b.Property<Guid>("PatientId")
@@ -588,9 +4334,15 @@ namespace CurexMind.API.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Address")
-                        .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("BloodType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("CreatedById")
                         .IsRequired()
@@ -611,16 +4363,33 @@ namespace CurexMind.API.Migrations
                     b.Property<int>("Gender")
                         .HasColumnType("int");
 
+                    b.Property<string>("Governorate")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<string>("NationalId")
+                    b.Property<string>("MedicalRecordNumber")
                         .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(14)
+                        .HasColumnType("nvarchar(14)");
 
                     b.Property<string>("Notes")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Occupation")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PassportNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("SocialStatus")
                         .HasColumnType("int");
@@ -636,8 +4405,19 @@ namespace CurexMind.API.Migrations
 
                     b.HasKey("PatientId");
 
+                    b.HasIndex("MedicalRecordNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Patient_MRN");
+
                     b.HasIndex("NationalId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Patient_NationalId")
+                        .HasFilter("[NationalId] IS NOT NULL");
+
+                    b.HasIndex("PassportNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Patient_PassportNumber")
+                        .HasFilter("[PassportNumber] IS NOT NULL");
 
                     b.HasIndex("UpdatedById");
 
@@ -651,18 +4431,896 @@ namespace CurexMind.API.Migrations
                         new
                         {
                             PatientId = new Guid("11111111-1111-1111-1111-111111111111"),
-                            Address = "d",
+                            Address = "15 Tahrir Square, Cairo",
+                            BloodType = 7,
+                            City = "Cairo",
                             CreatedById = "system",
-                            CreatedOn = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            DateOfBirth = new DateTime(1998, 5, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            CreatedOn = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Utc),
+                            DateOfBirth = new DateTime(1998, 5, 20, 0, 0, 0, 0, DateTimeKind.Utc),
                             Gender = 1,
+                            Governorate = "Cairo",
                             IsDeleted = false,
+                            MedicalRecordNumber = "MRN-202509-00001",
                             NationalId = "29812345678901",
                             Notes = "First patient note",
                             SocialStatus = 1,
-                            UpdatedOn = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UpdatedOn = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Utc),
                             UserId = "5F24506C-D3C0-4AE3-8616-5EB95A764359"
                         });
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientAllergy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Allergen")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("AllergenType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DiagnosedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reaction")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId")
+                        .HasDatabaseName("IX_PatientAllergy_PatientId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PatientAllergies");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientCdssAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AcknowledgedByDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AlertMessage")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ClinicalRecommendation")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsAcknowledged")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OverrideReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RuleType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("TriggeredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcknowledgedByDoctorId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "IsAcknowledged");
+
+                    b.HasIndex("RuleType", "Severity");
+
+                    b.ToTable("PatientCdssAlerts", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientCondition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConditionName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DiagnosedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ICD10Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId")
+                        .HasDatabaseName("IX_PatientCondition_PatientId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PatientConditions");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("StoragePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UploadedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Category")
+                        .HasDatabaseName("IX_PatientDocument_Category");
+
+                    b.HasIndex("PatientId")
+                        .HasDatabaseName("IX_PatientDocument_PatientId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("PatientDocuments");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientDuplicateMatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidatePatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MatchReasons")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("MatchScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid>("PrimaryPatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResolvedByStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidatePatientId");
+
+                    b.HasIndex("ResolvedByStaffUserId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PrimaryPatientId", "CandidatePatientId")
+                        .IsUnique();
+
+                    b.ToTable("PatientDuplicateMatches", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientInsurancePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AccumulatedDeductiblePaidEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InsurancePlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MemberId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PolicyNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InsurancePlanId");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "IsActive");
+
+                    b.ToTable("PatientInsurancePolicies", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientMergeAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUnmerged")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("MergedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MergedByStaffUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("MergedEntitiesSummary")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("SourcePatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TargetPatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UnmergedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MergedByStaffUserId");
+
+                    b.HasIndex("SourcePatientId");
+
+                    b.HasIndex("TargetPatientId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PatientMergeAudits", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientProxyAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("HasAccessToAppointments")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasAccessToBilling")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasAccessToRecords")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProxyUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Relationship")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProxyUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "ProxyUserId", "Status");
+
+                    b.ToTable("PatientProxyAccesses", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientQueueEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CalledTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CheckInTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ConsultationEndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ConsultationStartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("QueueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("QueueNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("ClinicId", "QueueDate")
+                        .HasDatabaseName("IX_PatientQueue_Clinic_Date");
+
+                    b.HasIndex("DoctorId", "QueueDate", "Status")
+                        .HasDatabaseName("IX_PatientQueue_Doctor_Date_Status");
+
+                    b.ToTable("PatientQueueEntries", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AmountPaidEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CollectedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReceiptNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ReceiptNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TransactionReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollectedByUserId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("ReceiptNumber")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("InvoiceId", "PaidAt");
+
+                    b.ToTable("PatientReceipts", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientRiskAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AlertType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecordedByStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ResolutionNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResolvedByStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedByStaffId");
+
+                    b.HasIndex("ResolvedByStaffId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "IsActive")
+                        .HasDatabaseName("IX_PatientRiskAlert_Patient_IsActive");
+
+                    b.ToTable("PatientRiskAlerts", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientSafetyIncident", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ImmediateActionTaken")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("IncidentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IncidentNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSentinelEvent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReportedByStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncidentNumber")
+                        .IsUnique();
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("ReportedByStaffUserId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("Category", "Severity");
+
+                    b.ToTable("PatientSafetyIncidents", (string)null);
                 });
 
             modelBuilder.Entity("CurexMind.API.Entities.Payment", b =>
@@ -724,6 +5382,1026 @@ namespace CurexMind.API.Migrations
                     b.ToTable("Payments", (string)null);
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.PortalSecureMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MessageBody")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SenderType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("IsRead");
+
+                    b.HasIndex("SenderUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "DoctorId");
+
+                    b.ToTable("PortalSecureMessages", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PreOpEvaluation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AirwayNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("AnesthesiaPlan")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AsaScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CardiacPulmonaryRisk")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EvaluatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EvaluatedByDoctorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("IsClearedForSurgery")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MallampatiScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NpoStatusHours")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PreOpNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("SurgeryBookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvaluatedByDoctorId");
+
+                    b.HasIndex("SurgeryBookingId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PreOpEvaluations", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Prescription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EncounterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("IssueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PrescriptionNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("PrescriptionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Prescription_Number");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("PatientId", "IssueDate")
+                        .HasDatabaseName("IX_Prescription_Patient_Date");
+
+                    b.ToTable("Prescriptions", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PrescriptionDispenseItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InstructionsArabic")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("InstructionsEnglish")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MedicationCatalogItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PrescriptionDispenseOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PrescriptionItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("QuantityDispensed")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPriceEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
+
+                    b.HasIndex("MedicationCatalogItemId");
+
+                    b.HasIndex("PrescriptionDispenseOrderId");
+
+                    b.HasIndex("PrescriptionItemId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PrescriptionDispenseItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PrescriptionDispenseOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DispenseNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("DispenseStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DispensedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PharmacistUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("PrescriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalCostEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WitnessUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("PharmacistUserId");
+
+                    b.HasIndex("PrescriptionId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("WitnessUserId");
+
+                    b.ToTable("PrescriptionDispenseOrders", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PrescriptionItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AllergyWarning")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Form")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MedicationName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("PrescriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Route")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Strength")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrescriptionId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PrescriptionItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PurchaseOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("OrderDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PoNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SupplierContact")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("TotalEstimatedCostEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("PoNumber")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PurchaseOrders", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PurchaseOrderItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PurchaseOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("QuantityOrdered")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityReceived")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitCostEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventoryItemId");
+
+                    b.HasIndex("PurchaseOrderId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("PurchaseOrderItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.QualityAuditRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AuditDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("AuditType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AuditorStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("CompliancePercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("CompliantObservationsCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DepartmentLocation")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FindingsAndRecommendations")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TotalObservationsCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuditorStaffUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("AuditType", "AuditDate");
+
+                    b.ToTable("QualityAuditRecords", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.QueueToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("EstimatedWaitMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PrintableSlipText")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid?>("QueueEntryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SequentialNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TokenNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("QueueEntryId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("ClinicId", "IssuedAt")
+                        .HasDatabaseName("IX_QueueToken_Clinic_IssuedAt");
+
+                    b.ToTable("QueueTokens", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyCriticalAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AcknowledgeNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AcknowledgedByDoctorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("AlertedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CriticalFinding")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RadiologyStudyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcknowledgedByDoctorId");
+
+                    b.HasIndex("RadiologyStudyId")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("RadiologyCriticalAlerts", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClinicalIndication")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ComparisonStudy")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CriticalFindingDescription")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Findings")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Impression")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsCriticalFinding")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RadiologyStudyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RadsClassificationType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RadsScore")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReportedByRadiologistId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Technique")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RadiologyStudyId")
+                        .IsUnique();
+
+                    b.HasIndex("ReportedByRadiologistId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("RadiologyReports", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyReportAddendum", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AddendumText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("AuthoredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AuthoredByRadiologistId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("RadiologyReportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthoredByRadiologistId");
+
+                    b.HasIndex("RadiologyReportId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("RadiologyReportAddenda", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyStudy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccessionNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("AcquiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DiagnosticOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DicomViewerUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("InstanceCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ModalityType")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PerformedByRadiographerId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("RadiationDoseDlp")
+                        .HasColumnType("float");
+
+                    b.Property<Guid?>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ScheduledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SeriesCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudyDescription")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("StudyInstanceUid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccessionNumber")
+                        .IsUnique();
+
+                    b.HasIndex("DiagnosticOrderId");
+
+                    b.HasIndex("PerformedByRadiographerId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("ModalityType", "ScheduledAt");
+
+                    b.HasIndex("PatientId", "Status");
+
+                    b.ToTable("RadiologyStudies", (string)null);
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Review", b =>
                 {
                     b.Property<Guid>("Id")
@@ -781,6 +6459,152 @@ namespace CurexMind.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.Room", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RoomNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("ClinicId", "RoomNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Clinic_RoomNumber");
+
+                    b.ToTable("Rooms");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RpmTelemetryReading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AcknowledgedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AcknowledgedByStaffUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("AlertMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("AlertSeverity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeviceSerialNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("DeviceType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAcknowledgedByClinician")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("PrimaryValue")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("SecondaryValue")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("UnitOfMeasure")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcknowledgedByStaffUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("AlertSeverity", "IsAcknowledgedByClinician");
+
+                    b.HasIndex("PatientId", "RecordedAt");
+
+                    b.ToTable("RpmTelemetryReadings", (string)null);
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.ServiceType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -825,6 +6649,15 @@ namespace CurexMind.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AdmissionDiagnosis")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("AdmittingDoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BedId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("BedNumber")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -850,6 +6683,9 @@ namespace CurexMind.API.Migrations
 
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("EstimatedStayDays")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -886,6 +6722,10 @@ namespace CurexMind.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AdmittingDoctorId");
+
+                    b.HasIndex("BedId");
+
                     b.HasIndex("PatientId");
 
                     b.HasIndex("RoomNumber")
@@ -903,6 +6743,7 @@ namespace CurexMind.API.Migrations
                             CreatedById = "System",
                             CreatedOn = new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Department = "General Medicine",
+                            EstimatedStayDays = 3,
                             IsDeleted = false,
                             Notes = "Patient admitted for observation.",
                             PatientId = new Guid("11111111-1111-1111-1111-111111111111"),
@@ -914,17 +6755,88 @@ namespace CurexMind.API.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Doctor", b =>
+            modelBuilder.Entity("CurexMind.API.Entities.StockMovementLedger", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Bio")
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedById")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("ClinicId")
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("MovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MovementType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PerformedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("QuantityChanged")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InventoryItemId");
+
+                    b.HasIndex("MovedAt");
+
+                    b.HasIndex("PerformedByUserId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("WarehouseId", "InventoryItemId");
+
+                    b.ToTable("StockMovementLedgers", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.SurgeryBooking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AnesthesiologistId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CreatedById")
@@ -940,25 +6852,38 @@ namespace CurexMind.API.Migrations
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Languages")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<Guid>("LeadSurgeonId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<decimal>("Price")
-                        .HasColumnType("decimal(18,2)");
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
-                    b.Property<string>("Specialization")
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProcedureName")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ScheduledEndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ScheduledStartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SurgeryType")
+                        .HasColumnType("int");
 
                     b.Property<string>("UpdatedById")
                         .HasColumnType("nvarchar(450)");
@@ -966,40 +6891,615 @@ namespace CurexMind.API.Migrations
                     b.Property<DateTime?>("UpdatedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("YearsOfExperience")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("ClinicId");
+                    b.HasIndex("AnesthesiologistId");
+
+                    b.HasIndex("PatientId");
 
                     b.HasIndex("UpdatedById");
 
-                    b.HasIndex("UserId")
+                    b.HasIndex("LeadSurgeonId", "ScheduledStartTime", "ScheduledEndTime");
+
+                    b.HasIndex("RoomId", "ScheduledStartTime", "ScheduledEndTime");
+
+                    b.ToTable("SurgeryBookings", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.SurgicalConsumableItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("LotSerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("QuantityUsed")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("SterilityVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SurgeryBookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("UnitCostEGP")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SurgeryBookingId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("SurgicalConsumableItems", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.SurgicalSafetyChecklist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AntibioticProphylaxisGiven")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SignInCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("SignInCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SignInNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SignInNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("SignOutCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("SignOutCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SignOutNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SignOutNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("SpecimensLabeled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SpongesNeedleCountsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SurgeryBookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("TimeOutCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("TimeOutCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TimeOutNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TimeOutNurseId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SignInNurseId");
+
+                    b.HasIndex("SignOutNurseId");
+
+                    b.HasIndex("SurgeryBookingId")
                         .IsUnique();
 
-                    b.ToTable("Doctors");
+                    b.HasIndex("TimeOutNurseId");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("22222222-2222-2222-2222-222222222222"),
-                            Bio = "",
-                            ClinicId = new Guid("33333333-3333-3333-3333-333333333333"),
-                            CreatedById = "system",
-                            CreatedOn = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            FullName = "Dr. John Smith",
-                            IsDeleted = false,
-                            Languages = "English, Spanish",
-                            Price = 0m,
-                            Specialization = "Cardiology",
-                            UserId = "4E14506C-D3C0-4AE3-8616-5EB95A764358",
-                            YearsOfExperience = 12
-                        });
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("SurgicalSafetyChecklists", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TelemedicineSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ActualEndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ActualStartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ConsentTimestamp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DoctorConsultationNotes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("InformedConsentObtained")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBilled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MeetingToken")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PrescriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Provider")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RoomUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("ScheduledStartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SessionCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.HasIndex("PrescriptionId");
+
+                    b.HasIndex("SessionCode")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("DoctorId", "ScheduledStartTime");
+
+                    b.HasIndex("PatientId", "Status");
+
+                    b.ToTable("TelemedicineSessions", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TrialAdverseEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Causality")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EventDescription")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSeriousAdverseEvent")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReportedByStaffUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("SaeExpeditedReported")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TrialProtocolId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TrialSubjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsSeriousAdverseEvent");
+
+                    b.HasIndex("ReportedByStaffUserId");
+
+                    b.HasIndex("TrialProtocolId");
+
+                    b.HasIndex("TrialSubjectId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("TrialAdverseEvents", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TrialStudyArm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ArmName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TreatmentIntervention")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("TrialProtocolId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrialProtocolId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("TrialStudyArms", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TrialSubjectEnrollment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ConsentObtained")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ConsentTimestamp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EnrolledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("StudyArmId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SubjectCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("TrialProtocolId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("StudyArmId");
+
+                    b.HasIndex("SubjectCode")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("TrialProtocolId", "PatientId")
+                        .IsUnique();
+
+                    b.ToTable("TrialSubjectEnrollments", (string)null);
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.VitalSigns", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("BloodGlucoseMgDl")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DiastolicBP")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HeartRate")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("HeightCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal?>("OxygenSaturation")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecordedByStaffId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("RespiratoryRate")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SystolicBP")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TemperatureCelsius")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("decimal(4,1)");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.HasIndex("PatientId")
+                        .HasDatabaseName("IX_VitalSigns_PatientId");
+
+                    b.HasIndex("RecordedAt")
+                        .HasDatabaseName("IX_VitalSigns_RecordedAt");
+
+                    b.HasIndex("RecordedByStaffId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.ToTable("VitalSignsRecords");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Discriminator")
+                        .IsRequired()
+                        .HasMaxLength(21)
+                        .HasColumnType("nvarchar(21)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex")
+                        .HasFilter("[NormalizedName] IS NOT NULL");
+
+                    b.ToTable("AspNetRoles", (string)null);
+
+                    b.HasDiscriminator().HasValue("IdentityRole");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1120,8 +7620,109 @@ namespace CurexMind.API.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.ApplicationRole", b =>
+                {
+                    b.HasBaseType("Microsoft.AspNetCore.Identity.IdentityRole");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.HasDiscriminator().HasValue("ApplicationRole");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "8757DDE1-DA74-4A92-9EEB-46C4A35AC090",
+                            ConcurrencyStamp = "F167EA47-FC22-4A47-81F9-1E21C11DB217",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "4D447E8A-B35A-4DAE-BCE3-4552BF828693",
+                            ConcurrencyStamp = "E9FD0D85-6770-4A99-B3A2-69158B9EF3D7",
+                            Name = "Patient",
+                            NormalizedName = "PATIENT",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "A2B3C4D5-E6F7-48A9-9B0C-1D2E3F4A5B6C",
+                            ConcurrencyStamp = "B3C4D5E6-F7A8-49B0-AC1D-2E3F4A5B6C7D",
+                            Name = "Doctor",
+                            NormalizedName = "DOCTOR",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "C5D6E7F8-A9B0-41C2-8D3E-4F5A6B7C8D9E",
+                            ConcurrencyStamp = "D7E8F9A0-B1C2-43D4-9E5F-6A7B8C9D0E1F",
+                            Name = "Receptionist",
+                            NormalizedName = "RECEPTIONIST",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "E1F2A3B4-C5D6-47E8-89F0-1A2B3C4D5E6F",
+                            ConcurrencyStamp = "F2A3B4C5-D6E7-48F9-90A1-2B3C4D5E6F7A",
+                            Name = "Nurse",
+                            NormalizedName = "NURSE",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "A3B4C5D6-E7F8-49A0-B1C2-3D4E5F6A7B8C",
+                            ConcurrencyStamp = "B4C5D6E7-F8A9-40B1-C2D3-4E5F6A7B8C9D",
+                            Name = "LabTechnician",
+                            NormalizedName = "LABTECHNICIAN",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "C6D7E8F9-A0B1-42C3-D4E5-5F6A7B8C9D0E",
+                            ConcurrencyStamp = "D8E9F0A1-B2C3-44D5-E6F7-6A7B8C9D0E1F",
+                            Name = "Pharmacist",
+                            NormalizedName = "PHARMACIST",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "E9F0A1B2-C3D4-45E6-F7A8-7B8C9D0E1F2A",
+                            ConcurrencyStamp = "F0A1B2C3-D4E5-46F7-A8B9-8C9D0E1F2A3B",
+                            Name = "Accountant",
+                            NormalizedName = "ACCOUNTANT",
+                            IsDefault = false,
+                            IsDeleted = false
+                        },
+                        new
+                        {
+                            Id = "A1B2C3D4-E5F6-47A8-B9C0-9D0E1F2A3B4C",
+                            ConcurrencyStamp = "B2C3D4E5-F6A7-48B9-C0D1-0E1F2A3B4C5D",
+                            Name = "Manager",
+                            NormalizedName = "MANAGER",
+                            IsDefault = false,
+                            IsDeleted = false
+                        });
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.ApplicationUser", b =>
                 {
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany("StaffMembers")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.OwnsMany("CurexMind.API.Entities.RefreshToken", "RefreshTokens", b1 =>
                         {
                             b1.Property<string>("ApplicationUserId")
@@ -1197,6 +7798,8 @@ namespace CurexMind.API.Migrations
                                 });
                         });
 
+                    b.Navigation("Clinic");
+
                     b.Navigation("ProfileImage");
 
                     b.Navigation("RefreshTokens");
@@ -1210,7 +7813,7 @@ namespace CurexMind.API.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Doctor", "Doctor")
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
                         .WithMany("Appointments")
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -1247,6 +7850,981 @@ namespace CurexMind.API.Migrations
                     b.Navigation("user");
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.AspDrugPreAuth", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId");
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "RequestedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("RequestedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReviewedBySpecialist")
+                        .WithMany()
+                        .HasForeignKey("ReviewedBySpecialistId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Prescription");
+
+                    b.Navigation("RequestedByDoctor");
+
+                    b.Navigation("ReviewedBySpecialist");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Bed", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Room", "Room")
+                        .WithMany("Beds")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Room");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BedTransferLog", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Bed", "FromBed")
+                        .WithMany()
+                        .HasForeignKey("FromBedId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Stay", "Stay")
+                        .WithMany("TransferLogs")
+                        .HasForeignKey("StayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Bed", "ToBed")
+                        .WithMany()
+                        .HasForeignKey("ToBedId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "TransferredByStaff")
+                        .WithMany()
+                        .HasForeignKey("TransferredByStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("FromBed");
+
+                    b.Navigation("Stay");
+
+                    b.Navigation("ToBed");
+
+                    b.Navigation("TransferredByStaff");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BillingChargeItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.EmergencyVisit", "EmergencyVisit")
+                        .WithMany()
+                        .HasForeignKey("EmergencyVisitId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ClinicalEncounter", "Encounter")
+                        .WithMany()
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Stay", "Stay")
+                        .WithMany()
+                        .HasForeignKey("StayId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.SurgeryBooking", "SurgeryBooking")
+                        .WithMany()
+                        .HasForeignKey("SurgeryBookingId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("EmergencyVisit");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Stay");
+
+                    b.Navigation("SurgeryBooking");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BioSpecimenSample", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "CheckedOutByUser")
+                        .WithMany()
+                        .HasForeignKey("CheckedOutByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.TrialSubjectEnrollment", "TrialSubject")
+                        .WithMany()
+                        .HasForeignKey("TrialSubjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("CheckedOutByUser");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("TrialSubject");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BiomedicalAsset", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BiomedicalMaintenanceLog", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.BiomedicalAsset", "BiomedicalAsset")
+                        .WithMany("MaintenanceLogs")
+                        .HasForeignKey("BiomedicalAssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("BiomedicalAsset");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.CashDrawerShift", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReceptionistUser")
+                        .WithMany()
+                        .HasForeignKey("ReceptionistUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("ReceptionistUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ChronicCarePlan", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "PrimaryDoctor")
+                        .WithMany()
+                        .HasForeignKey("PrimaryDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("PrimaryDoctor");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Clinic", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById1");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalEncounter", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "SignedOffByDoctor")
+                        .WithMany()
+                        .HasForeignKey("SignedOffByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("SignedOffByDoctor");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalHandoverSbar", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReceivingStaffUser")
+                        .WithMany()
+                        .HasForeignKey("ReceivingStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReportingStaffUser")
+                        .WithMany()
+                        .HasForeignKey("ReportingStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ReceivingStaffUser");
+
+                    b.Navigation("ReportingStaffUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalProblem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "DiagnosingDoctor")
+                        .WithMany()
+                        .HasForeignKey("DiagnosingDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("DiagnosingDoctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalTrialProtocol", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "PrincipalInvestigatorDoctor")
+                        .WithMany()
+                        .HasForeignKey("PrincipalInvestigatorDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("PrincipalInvestigatorDoctor");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ControlledSubstanceLog", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "DispensingPharmacist")
+                        .WithMany()
+                        .HasForeignKey("DispensingPharmacistId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.MedicationCatalogItem", "MedicationCatalogItem")
+                        .WithMany()
+                        .HasForeignKey("MedicationCatalogItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "OrderingDoctor")
+                        .WithMany()
+                        .HasForeignKey("OrderingDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "WitnessStaff")
+                        .WithMany()
+                        .HasForeignKey("WitnessStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DispensingPharmacist");
+
+                    b.Navigation("MedicationCatalogItem");
+
+                    b.Navigation("OrderingDoctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Prescription");
+
+                    b.Navigation("UpdatedBy");
+
+                    b.Navigation("WitnessStaff");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.CorrectivePreventiveAction", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.PatientSafetyIncident", "Incident")
+                        .WithMany("CapaActions")
+                        .HasForeignKey("IncidentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Incident");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.CssdSterilizationCycle", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "OperatorStaffUser")
+                        .WithMany()
+                        .HasForeignKey("OperatorStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("OperatorStaffUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DiagnosticOrder", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ClinicalEncounter", "Encounter")
+                        .WithMany("DiagnosticOrders")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DiagnosticOrderItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.DiagnosticOrder", "DiagnosticOrder")
+                        .WithMany("Items")
+                        .HasForeignKey("DiagnosticOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("DiagnosticOrder");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DischargeSummary", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "DischargedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("DischargedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Stay", "Stay")
+                        .WithOne("DischargeSummary")
+                        .HasForeignKey("CurexMind.API.Entities.DischargeSummary", "StayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("DischargedByDoctor");
+
+                    b.Navigation("Stay");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Doctor", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany("Doctors")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "User")
+                        .WithOne("Doctor")
+                        .HasForeignKey("CurexMind.API.Entities.Doctor", "UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("UpdatedBy");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DoctorLeave", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DoctorSchedule", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyCodeActivation", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ActivatedByUser")
+                        .WithMany()
+                        .HasForeignKey("ActivatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.EmergencyVisit", "EmergencyVisit")
+                        .WithMany("CodeActivations")
+                        .HasForeignKey("EmergencyVisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "ResuscitationLeaderDoctor")
+                        .WithMany()
+                        .HasForeignKey("ResuscitationLeaderDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("ActivatedByUser");
+
+                    b.Navigation("EmergencyVisit");
+
+                    b.Navigation("ResuscitationLeaderDoctor");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyContact", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany("EmergencyContacts")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyStatOrder", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.EmergencyVisit", "EmergencyVisit")
+                        .WithMany("StatOrders")
+                        .HasForeignKey("EmergencyVisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ExecutedByNurseUser")
+                        .WithMany()
+                        .HasForeignKey("ExecutedByNurseUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("EmergencyVisit");
+
+                    b.Navigation("ExecutedByNurseUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyTriageAssessment", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.EmergencyVisit", "EmergencyVisit")
+                        .WithMany("TriageAssessments")
+                        .HasForeignKey("EmergencyVisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "TriageNurseUser")
+                        .WithMany()
+                        .HasForeignKey("TriageNurseUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("EmergencyVisit");
+
+                    b.Navigation("TriageNurseUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyVisit", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "AssignedDoctor")
+                        .WithMany()
+                        .HasForeignKey("AssignedDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "AssignedNurseUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedNurseUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AssignedDoctor");
+
+                    b.Navigation("AssignedNurseUser");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EncounterAddendum", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "DoctorUser")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ClinicalEncounter", "Encounter")
+                        .WithMany("Addendums")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("DoctorUser");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EncounterSoapNote", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ClinicalEncounter", "Encounter")
+                        .WithOne("SoapNote")
+                        .HasForeignKey("CurexMind.API.Entities.EncounterSoapNote", "EncounterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.HaiSurveillanceRecord", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "InfectionControlNurse")
+                        .WithMany()
+                        .HasForeignKey("InfectionControlNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("InfectionControlNurse");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.IncidentRootCauseAnalysis", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.PatientSafetyIncident", "Incident")
+                        .WithMany("RootCauseAnalyses")
+                        .HasForeignKey("IncidentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "InvestigatedByStaffUser")
+                        .WithMany()
+                        .HasForeignKey("InvestigatedByStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Incident");
+
+                    b.Navigation("InvestigatedByStaffUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InpatientMarItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "AdministeredByNurse")
+                        .WithMany()
+                        .HasForeignKey("AdministeredByNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.PrescriptionItem", "PrescriptionItem")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Stay", "Stay")
+                        .WithMany("MarItems")
+                        .HasForeignKey("StayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AdministeredByNurse");
+
+                    b.Navigation("PrescriptionItem");
+
+                    b.Navigation("Stay");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InpatientRoundNote", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "NurseStaff")
+                        .WithMany()
+                        .HasForeignKey("NurseStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Stay", "Stay")
+                        .WithMany("RoundNotes")
+                        .HasForeignKey("StayId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("NurseStaff");
+
+                    b.Navigation("Stay");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InsuranceCompany", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InsurancePlan", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.InsuranceCompany", "InsuranceCompany")
+                        .WithMany("Plans")
+                        .HasForeignKey("InsuranceCompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("InsuranceCompany");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.IntraOpLog", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "CirculatingNurse")
+                        .WithMany()
+                        .HasForeignKey("CirculatingNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ScrubNurse")
+                        .WithMany()
+                        .HasForeignKey("ScrubNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.SurgeryBooking", "SurgeryBooking")
+                        .WithOne("IntraOpLog")
+                        .HasForeignKey("CurexMind.API.Entities.IntraOpLog", "SurgeryBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("CirculatingNurse");
+
+                    b.Navigation("ScrubNurse");
+
+                    b.Navigation("SurgeryBooking");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryStockBatch", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.InventoryItem", "InventoryItem")
+                        .WithMany("StockBatches")
+                        .HasForeignKey("InventoryItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.HasOne("CurexMind.API.Entities.InventoryWarehouse", "Warehouse")
+                        .WithMany("StockBatches")
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventoryItem");
+
+                    b.Navigation("UpdatedBy");
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryWarehouse", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Invoice", b =>
                 {
                     b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
@@ -1255,7 +8833,7 @@ namespace CurexMind.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Doctor", "Doctor")
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
                         .WithMany()
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1288,6 +8866,219 @@ namespace CurexMind.API.Migrations
                     b.Navigation("UpdatedBy");
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.LabSpecimen", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "CollectedByStaff")
+                        .WithMany()
+                        .HasForeignKey("CollectedByStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.DiagnosticOrder", "DiagnosticOrder")
+                        .WithMany()
+                        .HasForeignKey("DiagnosticOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReceivedByStaff")
+                        .WithMany()
+                        .HasForeignKey("ReceivedByStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("CollectedByStaff");
+
+                    b.Navigation("DiagnosticOrder");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ReceivedByStaff");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.LabTestParameterResult", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.DiagnosticOrderItem", "DiagnosticOrderItem")
+                        .WithMany()
+                        .HasForeignKey("DiagnosticOrderItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.LabSpecimen", "LabSpecimen")
+                        .WithMany("Results")
+                        .HasForeignKey("LabSpecimenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "PerformedByTech")
+                        .WithMany()
+                        .HasForeignKey("PerformedByTechId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("DiagnosticOrderItem");
+
+                    b.Navigation("LabSpecimen");
+
+                    b.Navigation("PerformedByTech");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.LabVerificationReport", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.LabSpecimen", "LabSpecimen")
+                        .WithOne("VerificationReport")
+                        .HasForeignKey("CurexMind.API.Entities.LabVerificationReport", "LabSpecimenId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "PanicAcknowledgedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("PanicAcknowledgedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "VerifiedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("VerifiedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LabSpecimen");
+
+                    b.Navigation("PanicAcknowledgedByDoctor");
+
+                    b.Navigation("UpdatedBy");
+
+                    b.Navigation("VerifiedByDoctor");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicalClaim", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.EmergencyVisit", "EmergencyVisit")
+                        .WithMany()
+                        .HasForeignKey("EmergencyVisitId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ClinicalEncounter", "Encounter")
+                        .WithMany()
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.PatientInsurancePolicy", "PatientInsurancePolicy")
+                        .WithMany()
+                        .HasForeignKey("PatientInsurancePolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("EmergencyVisit");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("PatientInsurancePolicy");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicalClaimItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.MedicalClaim", "MedicalClaim")
+                        .WithMany("Items")
+                        .HasForeignKey("MedicalClaimId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("MedicalClaim");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicalRecordAuditLog", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "AccessedByUser")
+                        .WithMany()
+                        .HasForeignKey("AccessedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AccessedByUser");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicationCatalogItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicationInventoryBatch", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.MedicationCatalogItem", "MedicationCatalogItem")
+                        .WithMany("Batches")
+                        .HasForeignKey("MedicationCatalogItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("MedicationCatalogItem");
+
+                    b.Navigation("UpdatedBy");
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Operation", b =>
                 {
                     b.HasOne("CurexMind.API.Entities.Patient", "Patient")
@@ -1296,7 +9087,7 @@ namespace CurexMind.API.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
-                    b.HasOne("Doctor", "Doctor")
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
                         .WithMany("Operations")
                         .HasForeignKey("SurgeonId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -1305,6 +9096,54 @@ namespace CurexMind.API.Migrations
                     b.Navigation("Doctor");
 
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.OperativeReport", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReportedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("ReportedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.SurgeryBooking", "SurgeryBooking")
+                        .WithOne("OperativeReport")
+                        .HasForeignKey("CurexMind.API.Entities.OperativeReport", "SurgeryBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("ReportedByDoctor");
+
+                    b.Navigation("SurgeryBooking");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PacuRecord", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "PacuNurse")
+                        .WithMany()
+                        .HasForeignKey("PacuNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.SurgeryBooking", "SurgeryBooking")
+                        .WithOne("PacuRecord")
+                        .HasForeignKey("CurexMind.API.Entities.PacuRecord", "SurgeryBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("PacuNurse");
+
+                    b.Navigation("SurgeryBooking");
+
+                    b.Navigation("UpdatedBy");
                 });
 
             modelBuilder.Entity("CurexMind.API.Entities.Patient", b =>
@@ -1321,6 +9160,320 @@ namespace CurexMind.API.Migrations
                     b.Navigation("UpdatedBy");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientAllergy", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany("Allergies")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientCdssAlert", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "AcknowledgedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("AcknowledgedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AcknowledgedByDoctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientCondition", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany("Conditions")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientDocument", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany("Documents")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+
+                    b.Navigation("UploadedByUser");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientDuplicateMatch", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "CandidatePatient")
+                        .WithMany()
+                        .HasForeignKey("CandidatePatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "PrimaryPatient")
+                        .WithMany()
+                        .HasForeignKey("PrimaryPatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ResolvedByStaffUser")
+                        .WithMany()
+                        .HasForeignKey("ResolvedByStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("CandidatePatient");
+
+                    b.Navigation("PrimaryPatient");
+
+                    b.Navigation("ResolvedByStaffUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientInsurancePolicy", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.InsurancePlan", "InsurancePlan")
+                        .WithMany("Policies")
+                        .HasForeignKey("InsurancePlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("InsurancePlan");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientMergeAudit", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "MergedByStaffUser")
+                        .WithMany()
+                        .HasForeignKey("MergedByStaffUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "TargetPatient")
+                        .WithMany()
+                        .HasForeignKey("TargetPatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("MergedByStaffUser");
+
+                    b.Navigation("TargetPatient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientProxyAccess", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ProxyUser")
+                        .WithMany()
+                        .HasForeignKey("ProxyUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ProxyUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientQueueEntry", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientReceipt", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "CollectedByUser")
+                        .WithMany()
+                        .HasForeignKey("CollectedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("CollectedByUser");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientRiskAlert", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "RecordedByStaff")
+                        .WithMany()
+                        .HasForeignKey("RecordedByStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ResolvedByStaff")
+                        .WithMany()
+                        .HasForeignKey("ResolvedByStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("RecordedByStaff");
+
+                    b.Navigation("ResolvedByStaff");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientSafetyIncident", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReportedByStaffUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedByStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ReportedByStaffUser");
+
+                    b.Navigation("UpdatedBy");
                 });
 
             modelBuilder.Entity("CurexMind.API.Entities.Payment", b =>
@@ -1349,6 +9502,404 @@ namespace CurexMind.API.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.PortalSecureMessage", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "SenderUser")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("SenderUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PreOpEvaluation", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "EvaluatedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("EvaluatedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.SurgeryBooking", "SurgeryBooking")
+                        .WithOne("PreOpEvaluation")
+                        .HasForeignKey("CurexMind.API.Entities.PreOpEvaluation", "SurgeryBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("EvaluatedByDoctor");
+
+                    b.Navigation("SurgeryBooking");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Prescription", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ClinicalEncounter", "Encounter")
+                        .WithMany("Prescriptions")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PrescriptionDispenseItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.MedicationInventoryBatch", "Batch")
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.MedicationCatalogItem", "MedicationCatalogItem")
+                        .WithMany()
+                        .HasForeignKey("MedicationCatalogItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.PrescriptionDispenseOrder", "PrescriptionDispenseOrder")
+                        .WithMany("Items")
+                        .HasForeignKey("PrescriptionDispenseOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.PrescriptionItem", "PrescriptionItem")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Batch");
+
+                    b.Navigation("MedicationCatalogItem");
+
+                    b.Navigation("PrescriptionDispenseOrder");
+
+                    b.Navigation("PrescriptionItem");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PrescriptionDispenseOrder", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "PharmacistUser")
+                        .WithMany()
+                        .HasForeignKey("PharmacistUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "WitnessUser")
+                        .WithMany()
+                        .HasForeignKey("WitnessUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("PharmacistUser");
+
+                    b.Navigation("Prescription");
+
+                    b.Navigation("UpdatedBy");
+
+                    b.Navigation("WitnessUser");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PrescriptionItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Prescription", "Prescription")
+                        .WithMany("Items")
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Prescription");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PurchaseOrder", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ApprovedByUser")
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("ApprovedByUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PurchaseOrderItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.InventoryItem", "InventoryItem")
+                        .WithMany()
+                        .HasForeignKey("InventoryItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.PurchaseOrder", "PurchaseOrder")
+                        .WithMany("Items")
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("InventoryItem");
+
+                    b.Navigation("PurchaseOrder");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.QualityAuditRecord", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "AuditorStaffUser")
+                        .WithMany()
+                        .HasForeignKey("AuditorStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AuditorStaffUser");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.QueueToken", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.PatientQueueEntry", "QueueEntry")
+                        .WithMany()
+                        .HasForeignKey("QueueEntryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("QueueEntry");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyCriticalAlert", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "AcknowledgedByDoctor")
+                        .WithMany()
+                        .HasForeignKey("AcknowledgedByDoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.RadiologyStudy", "RadiologyStudy")
+                        .WithOne("CriticalAlert")
+                        .HasForeignKey("CurexMind.API.Entities.RadiologyCriticalAlert", "RadiologyStudyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AcknowledgedByDoctor");
+
+                    b.Navigation("RadiologyStudy");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyReport", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.RadiologyStudy", "RadiologyStudy")
+                        .WithOne("Report")
+                        .HasForeignKey("CurexMind.API.Entities.RadiologyReport", "RadiologyStudyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReportedByRadiologist")
+                        .WithMany()
+                        .HasForeignKey("ReportedByRadiologistId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("RadiologyStudy");
+
+                    b.Navigation("ReportedByRadiologist");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyReportAddendum", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "AuthoredByRadiologist")
+                        .WithMany()
+                        .HasForeignKey("AuthoredByRadiologistId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.RadiologyReport", "RadiologyReport")
+                        .WithMany("Addenda")
+                        .HasForeignKey("RadiologyReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AuthoredByRadiologist");
+
+                    b.Navigation("RadiologyReport");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyStudy", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.DiagnosticOrder", "DiagnosticOrder")
+                        .WithMany()
+                        .HasForeignKey("DiagnosticOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "PerformedByRadiographer")
+                        .WithMany()
+                        .HasForeignKey("PerformedByRadiographerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("DiagnosticOrder");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("PerformedByRadiographer");
+
+                    b.Navigation("Room");
+
+                    b.Navigation("UpdatedBy");
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Review", b =>
                 {
                     b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
@@ -1356,7 +9907,7 @@ namespace CurexMind.API.Migrations
                         .HasForeignKey("ClinicId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("Doctor", "Doctor")
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
                         .WithMany("Reviews")
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1379,8 +9930,57 @@ namespace CurexMind.API.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.Room", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
+                        .WithMany("Rooms")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RpmTelemetryReading", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "AcknowledgedByStaffUser")
+                        .WithMany()
+                        .HasForeignKey("AcknowledgedByStaffUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("AcknowledgedByStaffUser");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("UpdatedBy");
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Stay", b =>
                 {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "AdmittingDoctor")
+                        .WithMany()
+                        .HasForeignKey("AdmittingDoctorId");
+
+                    b.HasOne("CurexMind.API.Entities.Bed", "Bed")
+                        .WithMany("Stays")
+                        .HasForeignKey("BedId");
+
                     b.HasOne("CurexMind.API.Entities.Patient", "Patient")
                         .WithMany("Stays")
                         .HasForeignKey("PatientId")
@@ -1391,39 +9991,295 @@ namespace CurexMind.API.Migrations
                         .WithMany()
                         .HasForeignKey("UpdatedById");
 
+                    b.Navigation("AdmittingDoctor");
+
+                    b.Navigation("Bed");
+
                     b.Navigation("Patient");
 
                     b.Navigation("UpdatedBy");
                 });
 
-            modelBuilder.Entity("Doctor", b =>
+            modelBuilder.Entity("CurexMind.API.Entities.StockMovementLedger", b =>
                 {
-                    b.HasOne("CurexMind.API.Entities.Clinic", "Clinic")
-                        .WithMany("Doctors")
-                        .HasForeignKey("ClinicId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                    b.HasOne("CurexMind.API.Entities.InventoryItem", "InventoryItem")
+                        .WithMany()
+                        .HasForeignKey("InventoryItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "PerformedByUser")
+                        .WithMany()
+                        .HasForeignKey("PerformedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.HasOne("CurexMind.API.Entities.InventoryWarehouse", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InventoryItem");
+
+                    b.Navigation("PerformedByUser");
+
+                    b.Navigation("UpdatedBy");
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.SurgeryBooking", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Anesthesiologist")
+                        .WithMany()
+                        .HasForeignKey("AnesthesiologistId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "LeadSurgeon")
+                        .WithMany()
+                        .HasForeignKey("LeadSurgeonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
                         .WithMany()
                         .HasForeignKey("UpdatedById");
 
-                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "User")
-                        .WithOne("Doctor")
-                        .HasForeignKey("Doctor", "UserId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                    b.Navigation("Anesthesiologist");
 
-                    b.Navigation("Clinic");
+                    b.Navigation("LeadSurgeon");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Room");
 
                     b.Navigation("UpdatedBy");
+                });
 
-                    b.Navigation("User");
+            modelBuilder.Entity("CurexMind.API.Entities.SurgicalConsumableItem", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.SurgeryBooking", "SurgeryBooking")
+                        .WithMany("Consumables")
+                        .HasForeignKey("SurgeryBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("SurgeryBooking");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.SurgicalSafetyChecklist", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "SignInNurse")
+                        .WithMany()
+                        .HasForeignKey("SignInNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "SignOutNurse")
+                        .WithMany()
+                        .HasForeignKey("SignOutNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.SurgeryBooking", "SurgeryBooking")
+                        .WithOne("SafetyChecklist")
+                        .HasForeignKey("CurexMind.API.Entities.SurgicalSafetyChecklist", "SurgeryBookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "TimeOutNurse")
+                        .WithMany()
+                        .HasForeignKey("TimeOutNurseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("SignInNurse");
+
+                    b.Navigation("SignOutNurse");
+
+                    b.Navigation("SurgeryBooking");
+
+                    b.Navigation("TimeOutNurse");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TelemedicineSession", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Prescription");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TrialAdverseEvent", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "ReportedByStaffUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedByStaffUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ClinicalTrialProtocol", "TrialProtocol")
+                        .WithMany("AdverseEvents")
+                        .HasForeignKey("TrialProtocolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.TrialSubjectEnrollment", "TrialSubject")
+                        .WithMany()
+                        .HasForeignKey("TrialSubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("ReportedByStaffUser");
+
+                    b.Navigation("TrialProtocol");
+
+                    b.Navigation("TrialSubject");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TrialStudyArm", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.ClinicalTrialProtocol", "TrialProtocol")
+                        .WithMany("StudyArms")
+                        .HasForeignKey("TrialProtocolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("TrialProtocol");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.TrialSubjectEnrollment", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.TrialStudyArm", "StudyArm")
+                        .WithMany()
+                        .HasForeignKey("StudyArmId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CurexMind.API.Entities.ClinicalTrialProtocol", "TrialProtocol")
+                        .WithMany("Subjects")
+                        .HasForeignKey("TrialProtocolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("StudyArm");
+
+                    b.Navigation("TrialProtocol");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.VitalSigns", b =>
+                {
+                    b.HasOne("CurexMind.API.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId");
+
+                    b.HasOne("CurexMind.API.Entities.Patient", "Patient")
+                        .WithMany("VitalSignsRecords")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "RecordedByStaff")
+                        .WithMany()
+                        .HasForeignKey("RecordedByStaffId");
+
+                    b.HasOne("CurexMind.API.Entities.ApplicationUser", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById");
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("RecordedByStaff");
+
+                    b.Navigation("UpdatedBy");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
-                    b.HasOne("CurexMind.API.Entities.ApplicationRole", null)
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1450,7 +10306,7 @@ namespace CurexMind.API.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
                 {
-                    b.HasOne("CurexMind.API.Entities.ApplicationRole", null)
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -1484,6 +10340,16 @@ namespace CurexMind.API.Migrations
                     b.Navigation("Payment");
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.Bed", b =>
+                {
+                    b.Navigation("Stays");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.BiomedicalAsset", b =>
+                {
+                    b.Navigation("MaintenanceLogs");
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Clinic", b =>
                 {
                     b.Navigation("Appointments");
@@ -1491,6 +10357,73 @@ namespace CurexMind.API.Migrations
                     b.Navigation("Doctors");
 
                     b.Navigation("Reviews");
+
+                    b.Navigation("Rooms");
+
+                    b.Navigation("StaffMembers");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalEncounter", b =>
+                {
+                    b.Navigation("Addendums");
+
+                    b.Navigation("DiagnosticOrders");
+
+                    b.Navigation("Prescriptions");
+
+                    b.Navigation("SoapNote");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.ClinicalTrialProtocol", b =>
+                {
+                    b.Navigation("AdverseEvents");
+
+                    b.Navigation("StudyArms");
+
+                    b.Navigation("Subjects");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.DiagnosticOrder", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Doctor", b =>
+                {
+                    b.Navigation("Appointments");
+
+                    b.Navigation("Operations");
+
+                    b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.EmergencyVisit", b =>
+                {
+                    b.Navigation("CodeActivations");
+
+                    b.Navigation("StatOrders");
+
+                    b.Navigation("TriageAssessments");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InsuranceCompany", b =>
+                {
+                    b.Navigation("Plans");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InsurancePlan", b =>
+                {
+                    b.Navigation("Policies");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryItem", b =>
+                {
+                    b.Navigation("StockBatches");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.InventoryWarehouse", b =>
+                {
+                    b.Navigation("StockBatches");
                 });
 
             modelBuilder.Entity("CurexMind.API.Entities.Invoice", b =>
@@ -1498,9 +10431,34 @@ namespace CurexMind.API.Migrations
                     b.Navigation("Payment");
                 });
 
+            modelBuilder.Entity("CurexMind.API.Entities.LabSpecimen", b =>
+                {
+                    b.Navigation("Results");
+
+                    b.Navigation("VerificationReport");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicalClaim", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.MedicationCatalogItem", b =>
+                {
+                    b.Navigation("Batches");
+                });
+
             modelBuilder.Entity("CurexMind.API.Entities.Patient", b =>
                 {
+                    b.Navigation("Allergies");
+
                     b.Navigation("Appointments");
+
+                    b.Navigation("Conditions");
+
+                    b.Navigation("Documents");
+
+                    b.Navigation("EmergencyContacts");
 
                     b.Navigation("Invoices");
 
@@ -1509,6 +10467,47 @@ namespace CurexMind.API.Migrations
                     b.Navigation("Reviews");
 
                     b.Navigation("Stays");
+
+                    b.Navigation("VitalSignsRecords");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PatientSafetyIncident", b =>
+                {
+                    b.Navigation("CapaActions");
+
+                    b.Navigation("RootCauseAnalyses");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Prescription", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PrescriptionDispenseOrder", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.PurchaseOrder", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyReport", b =>
+                {
+                    b.Navigation("Addenda");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.RadiologyStudy", b =>
+                {
+                    b.Navigation("CriticalAlert");
+
+                    b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.Room", b =>
+                {
+                    b.Navigation("Beds");
                 });
 
             modelBuilder.Entity("CurexMind.API.Entities.ServiceType", b =>
@@ -1516,13 +10515,30 @@ namespace CurexMind.API.Migrations
                     b.Navigation("Invoices");
                 });
 
-            modelBuilder.Entity("Doctor", b =>
+            modelBuilder.Entity("CurexMind.API.Entities.Stay", b =>
                 {
-                    b.Navigation("Appointments");
+                    b.Navigation("DischargeSummary");
 
-                    b.Navigation("Operations");
+                    b.Navigation("MarItems");
 
-                    b.Navigation("Reviews");
+                    b.Navigation("RoundNotes");
+
+                    b.Navigation("TransferLogs");
+                });
+
+            modelBuilder.Entity("CurexMind.API.Entities.SurgeryBooking", b =>
+                {
+                    b.Navigation("Consumables");
+
+                    b.Navigation("IntraOpLog");
+
+                    b.Navigation("OperativeReport");
+
+                    b.Navigation("PacuRecord");
+
+                    b.Navigation("PreOpEvaluation");
+
+                    b.Navigation("SafetyChecklist");
                 });
 #pragma warning restore 612, 618
         }

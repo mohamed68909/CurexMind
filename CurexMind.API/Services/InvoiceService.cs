@@ -164,7 +164,7 @@ namespace CurexMind.API.Services
                 PatientName = i.Patient?.User?.FullName ?? string.Empty,
                 DoctorName = i.Doctor?.User?.FullName ?? string.Empty,
 
-                ServiceType = i.ServiceType.Name,
+                ServiceType = i.ServiceType?.Name ?? "General Consultation",
 
                 TotalAmount = i.TotalAmountEGP,
                 DiscountApplied = i.DiscountEGP,
@@ -321,6 +321,15 @@ namespace CurexMind.API.Services
                 return Result.Failure<InvoiceDetailsDto>(InvoiceErrors.NotFound);
 
             return Result.Success(ConvertToDetailsDto(invoice, invoice.Patient, invoice.Doctor));
+        }
+
+        public async Task<Result<IEnumerable<ServiceTypeDto>>> GetServiceTypesAsync(CancellationToken cancellationToken = default)
+        {
+            var serviceTypes = await _context.ServiceTypes
+                .Select(s => new ServiceTypeDto { Id = s.Id, Name = s.Name })
+                .ToListAsync(cancellationToken);
+
+            return Result.Success<IEnumerable<ServiceTypeDto>>(serviceTypes);
         }
     }
 }

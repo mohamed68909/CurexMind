@@ -178,11 +178,11 @@ namespace CurexMind.API.Services
                 StayId = stay.Id,
                 Patient = new PatientInfoDto
                 {
-                    PatientId = stay.Patient.PatientId,
-                    FullName = stay.Patient.User?.FullName ?? string.Empty,
-                    Gender = stay.Patient.Gender.ToString(),
-                    Age = (int)((DateTime.Today - stay.Patient.DateOfBirth).TotalDays / 365.25),
-                    PhoneNumber = stay.Patient.User?.PhoneNumber ?? string.Empty
+                    PatientId = stay.Patient?.PatientId ?? Guid.Empty,
+                    FullName = stay.Patient?.User?.FullName ?? string.Empty,
+                    Gender = stay.Patient?.Gender.ToString() ?? "Unknown",
+                    Age = stay.Patient != null ? CalculateAge(stay.Patient.DateOfBirth) : 0,
+                    PhoneNumber = stay.Patient?.User?.PhoneNumber ?? string.Empty
                 },
                 Stay = new StayInfoDto
                 {
@@ -201,16 +201,15 @@ namespace CurexMind.API.Services
 
         public async Task<Result<PagedStayResponse>> GetAllStaysAsync(string? department, string? status, int page, int pageSize, CancellationToken cancellationToken = default)
         {
-        
             pageSize = Math.Min(pageSize, 100);
 
-            IQueryable<Stay> query = _context.Stays.Include(s => s.Patient).ThenInclude(p => p.User);
+            IQueryable<Stay> query = _context.Stays.Include(s => s.Patient).ThenInclude(p => p!.User);
 
             if (!string.IsNullOrWhiteSpace(department))
                 query = query.Where(s => s.Department.ToLower().Contains(department.ToLower()));
 
-            if (!string.IsNullOrWhiteSpace(status))
-                query = query.Where(s => s.Status.ToString().Equals(status, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<StayStatus>(status, true, out var parsedStatus))
+                query = query.Where(s => s.Status == parsedStatus);
 
             var total = await query.CountAsync(cancellationToken);
 
@@ -223,7 +222,7 @@ namespace CurexMind.API.Services
             var list = data.Select(s => new StayListResponse
             {
                 StayId = s.Id,
-                PatientName = s.Patient.User?.FullName ?? string.Empty,
+                PatientName = s.Patient?.User?.FullName ?? string.Empty,
                 Department = s.Department,
                 RoomBed = $"{s.RoomNumber}/{s.BedNumber}",
                 StayType = s.StayType.ToString(),
@@ -236,6 +235,14 @@ namespace CurexMind.API.Services
                 TotalCount = total,
                 Stays = list
             });
+        }
+
+        private static int CalculateAge(DateTime dateOfBirth)
+        {
+            var today = DateTime.UtcNow.Date;
+            var age = today.Year - dateOfBirth.Year;
+            if (dateOfBirth.Date > today.AddYears(-age)) age--;
+            return age;
         }
     }
 }

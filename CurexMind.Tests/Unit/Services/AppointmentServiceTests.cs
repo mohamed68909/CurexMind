@@ -232,5 +232,61 @@ namespace CurexMind.Tests.Unit.Services
             updated!.IsDeleted.Should().BeTrue();
             updated.Status.Should().Be(AppointmentStatus.Cancel);
         }
+
+        [Fact]
+        public async Task CreateAppointmentAsync_WhenSequentialConflictingRequests_RejectsSecondRequest()
+        {
+            // Arrange
+            using var db = TestDbContextFactory.CreateInMemoryDbContext();
+            var clinic = new Clinic { Id = Guid.NewGuid(), Name = "Cardio Clinic", Description = "Desc", Location = "Loc" };
+            var user1 = new ApplicationUser { Id = Guid.NewGuid().ToString(), FullName = "Patient One" };
+            var user2 = new ApplicationUser { Id = Guid.NewGuid().ToString(), FullName = "Patient Two" };
+            var patient1 = new Patient { PatientId = Guid.NewGuid(), UserId = user1.Id, NationalId = "11111111111111", Address = "Street 1" };
+            var patient2 = new Patient { PatientId = Guid.NewGuid(), UserId = user2.Id, NationalId = "22222222222222", Address = "Street 2" };
+            var doctor = new Doctor { Id = Guid.NewGuid(), ClinicId = clinic.Id, Clinic = clinic, FullName = "Dr. Adams", Specialization = "Cardiology" };
+
+            db.Clinics.Add(clinic);
+            db.Users.AddRange(user1, user2);
+            db.Patients.AddRange(patient1, patient2);
+            db.Doctors.Add(doctor);
+            await db.SaveChangesAsync();
+
+            var service = new AppointmentService(db);
+            var date = DateTime.UtcNow.AddDays(7).Date;
+            var time = new TimeSpan(10, 0, 0);
+
+            var request1 = new CreateAppointmentDto
+            {
+                PatientId = patient1.PatientId,
+                DoctorId = doctor.Id,
+                ClinicId = clinic.Id,
+                Date = date,
+                Time = time,
+                DurationMinutes = 30,
+                AppointmentType = AppointmentType.First_Visit,
+                Status = AppointmentStatus.Waiting
+            };
+
+            var request2 = new CreateAppointmentDto
+            {
+                PatientId = patient2.PatientId,
+                DoctorId = doctor.Id,
+                ClinicId = clinic.Id,
+                Date = date,
+                Time = time,
+                DurationMinutes = 30,
+                AppointmentType = AppointmentType.First_Visit,
+                Status = AppointmentStatus.Waiting
+            };
+
+            // Act
+            var res1 = await service.CreateAppointmentAsync(request1, CancellationToken.None);
+            var res2 = await service.CreateAppointmentAsync(request2, CancellationToken.None);
+
+            // Assert: Exactly one succeeds, second gets AlreadyExists conflict error
+            res1.IsSuccess.Should().BeTrue();
+            res2.IsSuccess.Should().BeFalse();
+            res2.Error.Code.Should().Be(AppointmentErrors.AlreadyExists.Code);
+        }
     }
 }

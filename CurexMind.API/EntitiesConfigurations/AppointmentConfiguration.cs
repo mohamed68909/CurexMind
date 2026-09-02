@@ -35,9 +35,7 @@ namespace CurexMind.API.EntitiesConfigurations
 
             builder.HasIndex(d => d.AppointmentDate).HasDatabaseName("IX_AppointmentDate");
             builder.HasIndex(d => d.Status).HasDatabaseName("IX_AppointmentStatus");
-
-   
-            
+            builder.HasIndex(a => new { a.DoctorId, a.AppointmentDate, a.AppointmentTime }).HasDatabaseName("IX_Appointment_Doctor_Date_Time");
         }
     }
 }

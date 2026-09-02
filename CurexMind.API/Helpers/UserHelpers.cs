@@ -4,9 +4,9 @@ namespace CurexMind.API.Helpers
     {
         public string GetUserName(string? email)
         {
-            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+            if (string.IsNullOrWhiteSpace(email))
                 return string.Empty;
-            return email.Split('@')[0];
+            return email.Trim().ToLowerInvariant();
         }
     }
 }

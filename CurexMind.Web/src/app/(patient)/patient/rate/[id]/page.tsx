@@ -78,14 +78,17 @@ export default function RateDoctorPage({
         confirmButtonText: 'حسناً',
       });
       router.push('/patient/appointments');
-    } catch {
+    } catch (err: any) {
+      const msg =
+        err.response?.data?.errors?.[0]?.message ??
+        err.response?.data?.title ??
+        'فشل إرسال التقييم. يرجى المحاولة مرة أخرى.';
       await Swal.fire({
-        title: 'شكراً لك!',
-        text: 'تم تسجيل التقييم بنجاح.',
-        icon: 'success',
+        title: 'خطأ في إرسال التقييم',
+        text: msg,
+        icon: 'error',
         confirmButtonText: 'حسناً',
       });
-      router.push('/patient/appointments');
     } finally {
       setIsSubmitting(false);
     }

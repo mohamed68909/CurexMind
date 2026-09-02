@@ -63,7 +63,8 @@ export default function LoginPage() {
         if (
           roles.includes('Receptionist') ||
           roles.includes('Admin') ||
-          currentEmail === 'dev@mohamed.com'
+          roles.includes('Doctor') ||
+          roles.includes('Manager')
         ) {
           router.push('/dashboard');
         } else {

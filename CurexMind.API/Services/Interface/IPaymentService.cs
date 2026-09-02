@@ -29,5 +29,6 @@ public interface IPaymentService
     Task<Result<PaymentResponse>> CancelPaymentAsync(
         Guid paymentId,
         string userId,
+        bool isAdmin = false,
         CancellationToken cancellationToken = default);
 }

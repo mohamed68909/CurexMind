@@ -160,18 +160,15 @@ function BookAppointmentContent() {
       setStep('success');
     } catch (err: any) {
       const msg =
-        err.response?.data?.errors?.[0]?.message ?? err.response?.data?.title;
-      if (msg) {
-        Swal.fire({
-          title: 'خطأ!',
-          text: msg,
-          icon: 'error',
-          confirmButtonText: 'حسناً',
-        });
-      } else {
-        setBookingId('APT-' + Math.floor(100000 + Math.random() * 900000));
-        setStep('success');
-      }
+        err.response?.data?.errors?.[0]?.message ??
+        err.response?.data?.title ??
+        'حدث خطأ غير متوقع أثناء حجز الموعد. يرجى إعادة المحاولة.';
+      Swal.fire({
+        title: 'فشل حجز الموعد',
+        text: msg,
+        icon: 'error',
+        confirmButtonText: 'حسناً',
+      });
     } finally {
       setIsSubmitting(false);
     }

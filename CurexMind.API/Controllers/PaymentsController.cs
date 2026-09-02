@@ -68,7 +68,7 @@ namespace CurexMind.API.Controllers
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> CancelPayment([FromRoute] Guid id, CancellationToken cancellationToken)
         {
-            var result = await _paymentService.CancelPaymentAsync(id, User.GetUserId(), cancellationToken);
+            var result = await _paymentService.CancelPaymentAsync(id, User.GetUserId(), User.IsAdmin(), cancellationToken);
             return result.IsSuccess ? NoContent() : result.ToProblem();
         }
     }

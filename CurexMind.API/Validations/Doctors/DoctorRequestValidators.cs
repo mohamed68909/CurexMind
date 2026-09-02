@@ -1,4 +1,5 @@
 using CurexMind.API.Contracts.Doctors.Requests;
+using CurexMind.API.Contracts.Review.Requests;
 using CurexMind.API.Settings;
 using FluentValidation;
 
@@ -118,6 +119,18 @@ namespace CurexMind.API.Validations.Doctors
                     })
                     .WithMessage("Profile image must be a valid PNG, JPEG, GIF, or BMP file.");
             });
+        }
+    }
+
+    public class AddReviewRequestValidator : AbstractValidator<AddReviewRequest>
+    {
+        public AddReviewRequestValidator()
+        {
+            RuleFor(x => x.Rating)
+                .InclusiveBetween(1, 5).WithMessage("Rating must be between 1 and 5 stars.");
+
+            RuleFor(x => x.Comment)
+                .MaximumLength(500).WithMessage("Comment must not exceed 500 characters.");
         }
     }
 }

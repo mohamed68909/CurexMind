@@ -100,14 +100,17 @@ export default function PaymentPage({
         confirmButtonText: 'عرض مواعيدي',
       });
       router.push('/patient/appointments');
-    } catch {
+    } catch (err: any) {
+      const msg =
+        err.response?.data?.errors?.[0]?.message ??
+        err.response?.data?.title ??
+        'فشلت عملية الدفع. يرجى التثبت من البيانات وإعادة المحاولة.';
       await Swal.fire({
-        title: 'تم إرسال طلب الدفع',
-        text: 'تم إرسال عملية الدفع وتأكيد الحجز بنجاح.',
-        icon: 'success',
-        confirmButtonText: 'عرض مواعيدي',
+        title: 'فشلت عملية الدفع',
+        text: msg,
+        icon: 'error',
+        confirmButtonText: 'حسناً',
       });
-      router.push('/patient/appointments');
     } finally {
       setIsSubmitting(false);
     }

@@ -30,6 +30,15 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
+        [HttpGet("service-types")]
+        [Authorize]
+        [ProducesResponseType(typeof(IEnumerable<ServiceTypeDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetServiceTypes(CancellationToken cancel)
+        {
+            var result = await _invoiceService.GetServiceTypesAsync(cancel);
+            return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+        }
+
        
         [HttpGet("{invoiceId:guid}")]
         [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]

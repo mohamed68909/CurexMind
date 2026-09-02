@@ -28,22 +28,15 @@ interface Doctor {
   clinicName: string;
 }
 
-const CLINICS = [
-  'Main Clinic',
-  'Downtown Clinic',
-  'Uptown Clinic',
-  'Eastside Clinic',
-  'West End Clinic',
-  'Riverside Clinic',
-  'Greenfield Clinic',
-];
+interface ClinicItem {
+  id: string;
+  name: string;
+}
 
-const SERVICE_TYPES = [
-  { id: '44444444-4444-4444-4444-444444444444', name: 'Consultation' },
-  { id: '55555555-5555-5555-5555-555555555555', name: 'Installation' },
-  { id: '66666666-6666-6666-6666-666666666666', name: 'Maintenance' },
-  { id: '77777777-7777-7777-7777-777777777777', name: 'Emergency Repair' },
-];
+interface ServiceTypeItem {
+  id: string;
+  name: string;
+}
 
 function AddInvoiceContent() {
   const router = useRouter();
@@ -53,6 +46,8 @@ function AddInvoiceContent() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [allDoctors, setAllDoctors] = useState<Doctor[]>([]);
   const [filteredDoctors, setFilteredDoctors] = useState<Doctor[]>([]);
+  const [clinics, setClinics] = useState<ClinicItem[]>([]);
+  const [serviceTypes, setServiceTypes] = useState<ServiceTypeItem[]>([]);
 
   const [loadingPatients, setLoadingPatients] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,20 +76,29 @@ function AddInvoiceContent() {
     const loadData = async () => {
       try {
         setLoadingPatients(true);
-        const patRes = await apiClient.get('/api/Patients?page=1&pageSize=10');
+        const patRes = await apiClient.get('/api/Patients?page=1&pageSize=100');
         const patData =
           patRes.data?.data ?? patRes.data?.items ?? (Array.isArray(patRes.data) ? patRes.data : []);
         setPatients(patData);
 
-        const docRes = await apiClient.get('/api/Doctors?page=1&pageSize=10');
+        const docRes = await apiClient.get('/api/Doctors?page=1&pageSize=100');
         const docData =
           docRes.data?.data ?? docRes.data?.items ?? (Array.isArray(docRes.data) ? docRes.data : []);
         setAllDoctors(docData);
+
+        const clinicRes = await apiClient.get('/api/Clinics?page=1&pageSize=100');
+        const clinicData =
+          clinicRes.data?.data ?? clinicRes.data?.items ?? (Array.isArray(clinicRes.data) ? clinicRes.data : []);
+        setClinics(clinicData);
+
+        const stRes = await apiClient.get('/api/invoices/service-types');
+        const stData = Array.isArray(stRes.data) ? stRes.data : stRes.data?.data ?? [];
+        setServiceTypes(stData);
       } catch (err) {
         console.error('Failed to load form lookup data:', err);
         Swal.fire({
           title: 'Error loading data',
-          text: 'Failed to load patients or doctors lookup.',
+          text: 'Failed to load lookup options.',
           icon: 'error',
         });
       } finally {
@@ -278,9 +282,9 @@ function AddInvoiceContent() {
                     <option value="" disabled>
                       Select Clinic
                     </option>
-                    {CLINICS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+                    {clinics.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
                       </option>
                     ))}
                   </select>
@@ -335,7 +339,7 @@ function AddInvoiceContent() {
                     <option value="" disabled>
                       Select Service Type
                     </option>
-                    {SERVICE_TYPES.map((s) => (
+                    {serviceTypes.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
                       </option>

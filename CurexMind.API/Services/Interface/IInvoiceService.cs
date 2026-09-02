@@ -38,5 +38,9 @@ namespace CurexMind.API.Services.Interfaces
             Guid? patientId = null,
             CancellationToken cancellationToken = default
         );
+
+        Task<Result<IEnumerable<ServiceTypeDto>>> GetServiceTypesAsync(
+            CancellationToken cancellationToken = default
+        );
     }
 }

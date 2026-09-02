@@ -1,0 +1,12 @@
+﻿{
+  "name": "curexmind-showcase-automation",
+  "version": "1.0.0",
+  "description": "Automated AI Video Showcase & Screen Recording Suite for CurexMind",
+  "scripts": {
+    "record:desktop": "playwright test scripts/record-desktop.ts --config=playwright.config.ts",
+    "record:mobile": "playwright test scripts/record-mobile.ts --config=playwright.config.ts",
+    "record:all": "playwright test --config=playwright.config.ts",
+    "voiceover": "py scripts/generate-voiceover.py",
+    "merge": "py scripts/merge-video.py"
+  }
+}
