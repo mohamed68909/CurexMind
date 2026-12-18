@@ -323,6 +323,12 @@ namespace CurexMind.API.Services
             var current = schedule.StartTime;
             var duration = TimeSpan.FromMinutes(schedule.SlotDurationMinutes);
 
+            // Guard against infinite loop if SlotDurationMinutes is zero or negative
+            if (schedule.SlotDurationMinutes <= 0)
+            {
+                return Result.Success<IReadOnlyList<AvailableSlotResponse>>(Array.Empty<AvailableSlotResponse>());
+            }
+
             while (current.Add(duration) <= schedule.EndTime)
             {
                 var slotDateTime = date.ToDateTime(current);

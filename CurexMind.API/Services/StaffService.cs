@@ -32,70 +32,87 @@ namespace CurexMind.API.Services
             int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
-            var query = _userManager.Users
-                .Include(u => u.Clinic)
-                .AsQueryable();
+            // Single SQL query joining Users → UserRoles → Roles to avoid N+1
+            var query = from u in _context.Users.AsNoTracking()
+                        join ur in _context.UserRoles on u.Id equals ur.UserId
+                        join r in _context.Roles on ur.RoleId equals r.Id
+                        where r.Name != DefaultRoles.Patient.Name
+                        select new { User = u, RoleName = r.Name };
 
             if (clinicId.HasValue)
             {
-                query = query.Where(u => u.ClinicId == clinicId.Value);
+                query = query.Where(x => x.User.ClinicId == clinicId.Value);
             }
 
             if (isDisabled.HasValue)
             {
-                query = query.Where(u => u.IsDisabled == isDisabled.Value);
+                query = query.Where(x => x.User.IsDisabled == isDisabled.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(search))
             {
                 var s = search.Trim().ToLower();
-                query = query.Where(u =>
-                    u.FullName.ToLower().Contains(s) ||
-                    (u.Email != null && u.Email.ToLower().Contains(s)) ||
-                    (u.PhoneNumber != null && u.PhoneNumber.Contains(s)) ||
-                    (u.UserName != null && u.UserName.ToLower().Contains(s)));
+                query = query.Where(x =>
+                    x.User.FullName.ToLower().Contains(s) ||
+                    (x.User.Email != null && x.User.Email.ToLower().Contains(s)) ||
+                    (x.User.PhoneNumber != null && x.User.PhoneNumber.Contains(s)) ||
+                    (x.User.UserName != null && x.User.UserName.ToLower().Contains(s)));
             }
 
-            var users = await query
-                .OrderBy(u => u.FullName)
-                .ToListAsync(cancellationToken);
-
-            var staffList = new List<StaffSummaryResponse>();
-
-            foreach (var user in users)
+            if (!string.IsNullOrWhiteSpace(role))
             {
-                var userRoles = await _userManager.GetRolesAsync(user);
-                // Exclude pure Patient accounts
-                if (userRoles.Count == 1 && userRoles.Contains(DefaultRoles.Patient.Name))
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(role) && !userRoles.Contains(role, StringComparer.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var primaryRole = userRoles.FirstOrDefault() ?? "Staff";
-                staffList.Add(new StaffSummaryResponse(
-                    user.Id,
-                    user.FullName,
-                    user.Email ?? string.Empty,
-                    user.PhoneNumber ?? string.Empty,
-                    primaryRole,
-                    user.ClinicId,
-                    user.Clinic?.Name,
-                    user.IsDisabled
-                ));
+                query = query.Where(x => x.RoleName == role);
             }
 
-            var totalCount = staffList.Count;
+            // Group by user to get primary role (first role alphabetically)
+            var grouped = query
+                .GroupBy(x => new
+                {
+                    x.User.Id,
+                    x.User.FullName,
+                    Email = x.User.Email ?? string.Empty,
+                    Phone = x.User.PhoneNumber ?? string.Empty,
+                    x.User.ClinicId,
+                    x.User.IsDisabled
+                })
+                .Select(g => new
+                {
+                    g.Key.Id,
+                    g.Key.FullName,
+                    g.Key.Email,
+                    g.Key.Phone,
+                    g.Key.ClinicId,
+                    g.Key.IsDisabled,
+                    PrimaryRole = g.Min(x => x.RoleName) ?? "Staff"
+                });
+
+            var totalCount = await grouped.CountAsync(cancellationToken);
             var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
 
-            var items = staffList
+            var pagedUsers = await grouped
+                .OrderBy(x => x.FullName)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .ToList();
+                .ToListAsync(cancellationToken);
+
+            // Fetch clinic names for the paged results only
+            var clinicIds = pagedUsers.Where(u => u.ClinicId.HasValue).Select(u => u.ClinicId!.Value).Distinct().ToList();
+            var clinicNames = clinicIds.Count > 0
+                ? await _context.Set<Clinic>().AsNoTracking()
+                    .Where(c => clinicIds.Contains(c.Id))
+                    .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken)
+                : new Dictionary<Guid, string>();
+
+            var items = pagedUsers.Select(u => new StaffSummaryResponse(
+                u.Id,
+                u.FullName,
+                u.Email,
+                u.Phone,
+                u.PrimaryRole,
+                u.ClinicId,
+                u.ClinicId.HasValue && clinicNames.TryGetValue(u.ClinicId.Value, out var cn) ? cn : null,
+                u.IsDisabled
+            )).ToList();
 
             return Result.Success(new PagedStaffResponse(
                 items,

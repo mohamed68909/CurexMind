@@ -16,7 +16,8 @@ import Swal from 'sweetalert2';
 import { useSettingsStore } from '@/store/settingsStore';
 
 interface Appointment {
-  id: string;
+  appointmentId: string;
+  id?: string;
   patientName: string;
   doctorName: string;
   appointmentDate: string;
@@ -36,8 +37,8 @@ export default function AppointmentsListPage() {
       setError(null);
 
       const response = await apiClient.get('/api/Appointments');
-      const data = response.data?.items ?? response.data ?? [];
-      setAppointments(data);
+      const data = response.data?.data ?? response.data?.items ?? response.data ?? [];
+      setAppointments(Array.isArray(data) ? data : []);
     } catch (err: any) {
       console.error('Failed to fetch appointments:', err);
       setError(
@@ -147,6 +148,7 @@ export default function AppointmentsListPage() {
                   </tr>
                 ) : (
                   appointments.map((app) => {
+                    const appId = app.appointmentId ?? app.id ?? '';
                     let statusClass =
                       'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200';
                     if (app.status === 'Confirmed')
@@ -161,7 +163,7 @@ export default function AppointmentsListPage() {
 
                     return (
                       <tr
-                        key={app.id}
+                        key={appId}
                         className="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors"
                       >
                         <td className="p-4">
@@ -203,8 +205,8 @@ export default function AppointmentsListPage() {
                         <td className="p-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button
-                              onClick={() => handleCancel(app.id)}
-                              disabled={app.status === 'Cancelled'}
+                              onClick={() => handleCancel(appId)}
+                              disabled={app.status === 'Cancelled' || app.status === 'Cancel'}
                               className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Cancel Appointment"
                             >

@@ -28,5 +28,8 @@ namespace CurexMind.API.Services.Interface
 
         // TASK-097: Standardized Printable Longitudinal Medical Record Export
         Task<Result<LongitudinalRecordPrintResponse>> GenerateLongitudinalRecordPrintAsync(Guid patientId, CancellationToken cancellationToken = default);
+
+        // Real-Time Drug-Drug Interaction & Allergy Screening
+        Task<Result<RealTimeMedicationScreeningResponse>> ScreenCandidateMedicationsAsync(Guid patientId, ScreenCandidateMedicationsRequest request, CancellationToken cancellationToken = default);
     }
 }

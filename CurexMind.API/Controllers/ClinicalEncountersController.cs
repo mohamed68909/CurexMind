@@ -16,6 +16,7 @@ namespace CurexMind.API.Controllers
     public class ClinicalEncountersController : ControllerBase
     {
         private readonly IClinicalEncounterService _encounterService;
+        private readonly IMedicalPdfReportGenerator _pdfGenerator;
         private readonly IValidator<CreateClinicalEncounterRequest> _createEncounterValidator;
         private readonly IValidator<UpdateClinicalEncounterRequest> _updateEncounterValidator;
         private readonly IValidator<CreateEncounterAddendumRequest> _addendumValidator;
@@ -24,6 +25,7 @@ namespace CurexMind.API.Controllers
 
         public ClinicalEncountersController(
             IClinicalEncounterService encounterService,
+            IMedicalPdfReportGenerator pdfGenerator,
             IValidator<CreateClinicalEncounterRequest> createEncounterValidator,
             IValidator<UpdateClinicalEncounterRequest> updateEncounterValidator,
             IValidator<CreateEncounterAddendumRequest> addendumValidator,
@@ -31,6 +33,7 @@ namespace CurexMind.API.Controllers
             IValidator<CreateDiagnosticOrderRequest> diagnosticOrderValidator)
         {
             _encounterService = encounterService;
+            _pdfGenerator = pdfGenerator;
             _createEncounterValidator = createEncounterValidator;
             _updateEncounterValidator = updateEncounterValidator;
             _addendumValidator = addendumValidator;
@@ -116,9 +119,35 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : result.ToProblem();
         }
 
+        [HttpGet("{id:guid}/pdf")]
+        [Authorize]
+        [HasPermission(Permissions.Encounters.View)]
+        [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetEncounterMedicalReportPdf(Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _pdfGenerator.GenerateEncounterMedicalReportPdfAsync(id, cancellationToken);
+            if (!result.IsSuccess) return result.ToProblem();
+
+            return File(result.Value, "application/pdf", $"Medical_Report_{id:N}.pdf");
+        }
+
         #endregion
 
         #region E-Prescriptions
+
+        [HttpGet("/api/prescriptions/{id:guid}/pdf")]
+        [Authorize]
+        [HasPermission(Permissions.Prescriptions.View)]
+        [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetPrescriptionPdf(Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _pdfGenerator.GeneratePrescriptionPdfAsync(id, cancellationToken);
+            if (!result.IsSuccess) return result.ToProblem();
+
+            return File(result.Value, "application/pdf", $"Rx_Prescription_{id:N}.pdf");
+        }
 
         [HttpPost("/api/prescriptions")]
         [Authorize]

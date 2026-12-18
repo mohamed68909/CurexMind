@@ -13,13 +13,16 @@ namespace CurexMind.API.Services
     public class PatientQueueService : IPatientQueueService
     {
         private readonly ApplicationDbContext _context;
+        private readonly IQueueNotificationService _notificationService;
         private readonly ILogger<PatientQueueService> _logger;
 
         public PatientQueueService(
             ApplicationDbContext context,
+            IQueueNotificationService notificationService,
             ILogger<PatientQueueService> logger)
         {
             _context = context;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -81,6 +84,17 @@ namespace CurexMind.API.Services
             await _context.PatientQueueEntries.AddAsync(queueEntry, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
 
+            // SignalR Live State Notification
+            await _notificationService.NotifyQueueStateChangedAsync(new QueueStateChangedBroadcastDto(
+                EventType: "CheckedIn",
+                QueueId: queueEntry.Id,
+                DoctorId: queueEntry.DoctorId,
+                ClinicId: queueEntry.ClinicId,
+                QueueNumber: queueEntry.QueueNumber,
+                Status: queueEntry.Status.ToString(),
+                Timestamp: DateTime.UtcNow
+            ), cancellationToken);
+
             return Result.Success(MapToResponse(queueEntry, patient, doctor, clinic));
         }
 
@@ -101,6 +115,36 @@ namespace CurexMind.API.Services
             entry.CalledTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            var patientName = entry.Patient?.User?.FullName ?? entry.Patient?.MedicalRecordNumber ?? "Patient";
+            var doctorName = entry.Doctor?.FullName ?? entry.Doctor?.User?.FullName ?? "Doctor";
+            var clinicName = entry.Clinic?.Name ?? "Clinic";
+            var roomNumber = entry.Clinic?.Location ?? "Room 1";
+
+            // SignalR Public TV Chime and Display Notification
+            await _notificationService.NotifyPatientCalledAsync(new PatientCalledBroadcastDto(
+                QueueId: entry.Id,
+                QueueNumber: entry.QueueNumber,
+                PatientName: patientName,
+                MedicalRecordNumber: entry.Patient?.MedicalRecordNumber ?? "N/A",
+                DoctorId: entry.DoctorId,
+                DoctorName: doctorName,
+                ClinicId: entry.ClinicId,
+                ClinicName: clinicName,
+                RoomNumber: roomNumber,
+                CalledAt: entry.CalledTime.Value
+            ), cancellationToken);
+
+            await _notificationService.NotifyQueueStateChangedAsync(new QueueStateChangedBroadcastDto(
+                EventType: "Called",
+                QueueId: entry.Id,
+                DoctorId: entry.DoctorId,
+                ClinicId: entry.ClinicId,
+                QueueNumber: entry.QueueNumber,
+                Status: entry.Status.ToString(),
+                Timestamp: DateTime.UtcNow
+            ), cancellationToken);
+
             return Result.Success(MapToResponse(entry, entry.Patient!, entry.Doctor!, entry.Clinic!));
         }
 
@@ -121,6 +165,17 @@ namespace CurexMind.API.Services
             entry.ConsultationStartTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            await _notificationService.NotifyQueueStateChangedAsync(new QueueStateChangedBroadcastDto(
+                EventType: "ConsultationStarted",
+                QueueId: entry.Id,
+                DoctorId: entry.DoctorId,
+                ClinicId: entry.ClinicId,
+                QueueNumber: entry.QueueNumber,
+                Status: entry.Status.ToString(),
+                Timestamp: DateTime.UtcNow
+            ), cancellationToken);
+
             return Result.Success(MapToResponse(entry, entry.Patient!, entry.Doctor!, entry.Clinic!));
         }
 
@@ -141,6 +196,17 @@ namespace CurexMind.API.Services
             entry.ConsultationEndTime = DateTime.UtcNow;
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            await _notificationService.NotifyQueueStateChangedAsync(new QueueStateChangedBroadcastDto(
+                EventType: "ConsultationCompleted",
+                QueueId: entry.Id,
+                DoctorId: entry.DoctorId,
+                ClinicId: entry.ClinicId,
+                QueueNumber: entry.QueueNumber,
+                Status: entry.Status.ToString(),
+                Timestamp: DateTime.UtcNow
+            ), cancellationToken);
+
             return Result.Success(MapToResponse(entry, entry.Patient!, entry.Doctor!, entry.Clinic!));
         }
 
@@ -160,6 +226,17 @@ namespace CurexMind.API.Services
             entry.Status = QueueStatus.NoShow;
 
             await _context.SaveChangesAsync(cancellationToken);
+
+            await _notificationService.NotifyQueueStateChangedAsync(new QueueStateChangedBroadcastDto(
+                EventType: "NoShow",
+                QueueId: entry.Id,
+                DoctorId: entry.DoctorId,
+                ClinicId: entry.ClinicId,
+                QueueNumber: entry.QueueNumber,
+                Status: entry.Status.ToString(),
+                Timestamp: DateTime.UtcNow
+            ), cancellationToken);
+
             return Result.Success(MapToResponse(entry, entry.Patient!, entry.Doctor!, entry.Clinic!));
         }
 

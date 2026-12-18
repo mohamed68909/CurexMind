@@ -15,13 +15,16 @@ namespace CurexMind.API.Controllers
     public class DoctorWorkbenchController : ControllerBase
     {
         private readonly IPatientQueueService _queueService;
+        private readonly IClinicalOrderSetService _orderSetService;
         private readonly IValidator<CheckInPatientQueueRequest> _checkInValidator;
 
         public DoctorWorkbenchController(
             IPatientQueueService queueService,
+            IClinicalOrderSetService orderSetService,
             IValidator<CheckInPatientQueueRequest> checkInValidator)
         {
             _queueService = queueService;
+            _orderSetService = orderSetService;
             _checkInValidator = checkInValidator;
         }
 
@@ -101,5 +104,45 @@ namespace CurexMind.API.Controllers
             var result = await _queueService.GetClinicDailyQueueAsync(clinicId, date, cancellationToken);
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
+
+        #region 1-Click Clinical Order Sets & Protocols
+
+        [HttpGet("order-sets")]
+        [HasPermission(Permissions.Encounters.View)]
+        [ProducesResponseType(typeof(IReadOnlyList<ClinicalOrderSetResponse>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetOrderSets([FromQuery] string? specialty, [FromQuery] Guid? doctorId, CancellationToken cancellationToken)
+        {
+            var result = await _orderSetService.GetOrderSetsAsync(specialty, doctorId, cancellationToken);
+            return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+        }
+
+        [HttpGet("order-sets/{id:guid}")]
+        [HasPermission(Permissions.Encounters.View)]
+        [ProducesResponseType(typeof(ClinicalOrderSetResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetOrderSetById(Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _orderSetService.GetOrderSetByIdAsync(id, cancellationToken);
+            return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+        }
+
+        [HttpPost("order-sets")]
+        [HasPermission(Permissions.Prescriptions.Create)]
+        [ProducesResponseType(typeof(ClinicalOrderSetResponse), StatusCodes.Status201Created)]
+        public async Task<IActionResult> CreateOrderSet([FromBody] CreateClinicalOrderSetRequest request, CancellationToken cancellationToken)
+        {
+            var result = await _orderSetService.CreateOrderSetAsync(request, cancellationToken);
+            return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : result.ToProblem();
+        }
+
+        [HttpPost("encounters/{encounterId:guid}/apply-order-set/{orderSetId:guid}")]
+        [HasPermission(Permissions.Prescriptions.Create)]
+        [ProducesResponseType(typeof(ApplyOrderSetResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> ApplyOrderSetToEncounter(Guid encounterId, Guid orderSetId, CancellationToken cancellationToken)
+        {
+            var result = await _orderSetService.ApplyOrderSetToEncounterAsync(encounterId, orderSetId, cancellationToken);
+            return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+        }
+
+        #endregion
     }
 }

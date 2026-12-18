@@ -18,6 +18,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 
 interface Patient {
   id: string;
+  patientId?: string;
   fullName: string;
   phoneNumber: string;
   gender: number;
@@ -236,9 +237,11 @@ export default function PatientsListPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredPatients.map((patient) => (
+                  filteredPatients.map((patient) => {
+                    const pid = patient.patientId ?? patient.id ?? '';
+                    return (
                     <tr
-                      key={patient.id}
+                      key={pid}
                       className="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors"
                     >
                       <td className="p-4">
@@ -247,7 +250,7 @@ export default function PatientsListPage() {
                             <User className="h-4 w-4" />
                           </div>
                           <Link
-                            href={`/patients/${patient.id}`}
+                            href={`/patients/${pid}`}
                             className="font-bold text-slate-900 dark:text-white capitalize hover:text-brand-600 transition-colors"
                           >
                             {patient.fullName}
@@ -255,7 +258,7 @@ export default function PatientsListPage() {
                         </div>
                       </td>
                       <td className="p-4 font-mono text-xs text-slate-400">
-                        #{patient.id.substring(0, 5)}
+                        #{pid.substring(0, 5)}
                       </td>
                       <td className="p-4 text-slate-600 dark:text-slate-400 font-sans">
                         {patient.phoneNumber || 'N/A'}
@@ -278,14 +281,14 @@ export default function PatientsListPage() {
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Link
-                            href={`/patients/edit/${patient.id}`}
+                            href={`/patients/edit/${pid}`}
                             className="p-1.5 text-slate-400 hover:text-brand-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                             title="Edit"
                           >
                             <Edit className="h-4 w-4" />
                           </Link>
                           <button
-                            onClick={() => handleDelete(patient.id, patient.fullName)}
+                            onClick={() => handleDelete(pid, patient.fullName)}
                             className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                             title="Delete"
                           >
@@ -294,7 +297,8 @@ export default function PatientsListPage() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

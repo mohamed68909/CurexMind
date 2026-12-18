@@ -58,13 +58,7 @@ cd CurexMind.Web
 npm test
 ```
 
-### 3. Frontend Component Tests (28 Vitest Tests)
-```bash
-cd CurexMind.Frontend
-npx vitest run
-```
-
-### 4. End-to-End Tests (Playwright)
+### 3. End-to-End Tests (Playwright)
 ```bash
 cd CurexMind.Web
 npx playwright test

@@ -10,6 +10,8 @@ namespace CurexMind.API.EntitiesConfigurations
     {
         public void Configure(EntityTypeBuilder<Patient> builder)
         {
+            var encryptedConverter = new CurexMind.API.Helpers.EncryptedStringConverter();
+
             builder.HasKey(n => n.PatientId);
 
             builder.Property(n => n.MedicalRecordNumber)
@@ -17,16 +19,19 @@ namespace CurexMind.API.EntitiesConfigurations
                 .HasMaxLength(50);
 
             builder.Property(n => n.NationalId)
-                .HasMaxLength(14);
+                .HasMaxLength(500)
+                .HasConversion(encryptedConverter);
 
             builder.Property(n => n.PassportNumber)
-                .HasMaxLength(50);
+                .HasMaxLength(500)
+                .HasConversion(encryptedConverter);
 
             builder.Property(u => u.Occupation)
                 .HasMaxLength(100);
 
             builder.Property(u => u.Address)
-                .HasMaxLength(300);
+                .HasMaxLength(1000)
+                .HasConversion(encryptedConverter);
 
             builder.Property(u => u.City)
                 .HasMaxLength(100);
@@ -35,7 +40,8 @@ namespace CurexMind.API.EntitiesConfigurations
                 .HasMaxLength(100);
 
             builder.Property(u => u.Notes)
-                .HasMaxLength(1000);
+                .HasMaxLength(2000)
+                .HasConversion(encryptedConverter);
 
             builder.HasOne(n => n.User)
                 .WithOne(u => u.Patient)

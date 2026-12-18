@@ -7,12 +7,15 @@ import { Loader2, AlertCircle, Plus, Download } from 'lucide-react';
 import { useSettingsStore } from '@/store/settingsStore';
 
 interface Invoice {
-  id: string;
+  invoiceId: string;
+  id?: string;
   patientName: string;
   doctorName: string;
-  amountEGP: number;
+  netTotal: number;
+  amountEGP?: number;
   invoiceDate: string;
-  status: string;
+  paymentStatus: string;
+  status?: string;
 }
 
 export default function InvoicesListPage() {
@@ -28,7 +31,8 @@ export default function InvoicesListPage() {
         setLoading(true);
         setError(null);
         const response = await apiClient.get('/api/invoices');
-        setInvoices(response.data || []);
+        const data = response.data?.data ?? response.data?.items ?? response.data ?? [];
+        setInvoices(Array.isArray(data) ? data : []);
       } catch (err: any) {
         console.error('Failed to fetch invoices:', err);
         setError(
@@ -104,25 +108,28 @@ export default function InvoicesListPage() {
                   </tr>
                 ) : (
                   invoices.map((inv) => {
+                    const invId = inv.invoiceId ?? inv.id ?? '';
+                    const invStatus = inv.paymentStatus ?? inv.status ?? 'Unpaid';
+                    const invAmount = inv.netTotal ?? inv.amountEGP ?? 0;
                     let statusClass =
                       'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200';
-                    if (inv.status === 'Paid')
+                    if (invStatus === 'Paid')
                       statusClass =
                         'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border-emerald-100';
-                    else if (inv.status === 'Partial')
+                    else if (invStatus === 'Partial')
                       statusClass =
                         'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-100';
-                    else if (inv.status === 'Unpaid')
+                    else if (invStatus === 'Unpaid')
                       statusClass =
                         'bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400 border-rose-100';
 
                     return (
                       <tr
-                        key={inv.id}
+                        key={invId}
                         className="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors"
                       >
                         <td className="p-4 font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
-                          #{inv.id.substring(0, 8).toUpperCase()}
+                          #{invId.toString().substring(0, 8).toUpperCase()}
                         </td>
                         <td className="p-4">
                           <div className="flex flex-col gap-0.5">
@@ -135,7 +142,7 @@ export default function InvoicesListPage() {
                           </div>
                         </td>
                         <td className="p-4 font-bold text-slate-900 dark:text-white">
-                          {(inv.amountEGP || 0).toLocaleString()} EGP
+                          {(invAmount).toLocaleString()} EGP
                         </td>
                         <td className="p-4 text-xs text-slate-500 dark:text-slate-400 font-sans">
                           {new Date(inv.invoiceDate).toLocaleDateString('en-US', {
@@ -146,7 +153,7 @@ export default function InvoicesListPage() {
                           <span
                             className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase ${statusClass}`}
                           >
-                            {inv.status || 'Unpaid'}
+                            {invStatus || 'Unpaid'}
                           </span>
                         </td>
                         <td className="p-4 text-right">

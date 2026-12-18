@@ -703,5 +703,165 @@ th {{ background-color: #f2f6f9; }}
         }
 
         #endregion
+
+        #region Real-Time Drug-Drug Interaction & Allergy Screening
+
+        public async Task<Result<RealTimeMedicationScreeningResponse>> ScreenCandidateMedicationsAsync(Guid patientId, ScreenCandidateMedicationsRequest request, CancellationToken cancellationToken = default)
+        {
+            var patient = await _context.Patients
+                .Include(p => p.User)
+                .Include(p => p.Allergies)
+                .FirstOrDefaultAsync(p => p.PatientId == patientId, cancellationToken);
+
+            if (patient == null)
+            {
+                return Result.Failure<RealTimeMedicationScreeningResponse>(PatientErrors.NotFound);
+            }
+
+            var allMedications = new List<string>();
+            var candidateLower = request.CandidateMedications
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .Select(m => m.Trim().ToLowerInvariant())
+                .Distinct()
+                .ToList();
+
+            allMedications.AddRange(candidateLower);
+
+            var activePrescriptionsCount = 0;
+            if (request.IncludeActivePrescriptions)
+            {
+                var thirtyDaysAgo = DateTime.UtcNow.AddDays(-30);
+                var activePrescriptions = await _context.Prescriptions
+                    .Include(p => p.Items)
+                    .Where(p => p.PatientId == patientId && !p.IsCancelled && p.IssueDate >= thirtyDaysAgo)
+                    .ToListAsync(cancellationToken);
+
+                var activeMeds = activePrescriptions
+                    .SelectMany(p => p.Items)
+                    .Select(i => i.MedicationName.Trim().ToLowerInvariant())
+                    .Where(m => !string.IsNullOrWhiteSpace(m))
+                    .Distinct()
+                    .ToList();
+
+                activePrescriptionsCount = activeMeds.Count;
+                foreach (var med in activeMeds)
+                {
+                    if (!allMedications.Contains(med))
+                    {
+                        allMedications.Add(med);
+                    }
+                }
+            }
+
+            var ddiList = new List<DrugInteractionAlertItem>();
+            var allergyList = new List<AllergyCrossReactionAlertItem>();
+
+            // 1. Clinical DDI Matrix Screening
+            CheckDdi(allMedications, "warfarin", "aspirin", "Major", "Concurrent use significantly increases major gastrointestinal and systemic bleeding risk.", "Monitor INR closely, reduce dosage, or consider gastroprotective PPI.", ddiList);
+            CheckDdi(allMedications, "warfarin", "ibuprofen", "Major", "NSAIDs inhibit platelet aggregation and cause gastric mucosal injury with Warfarin.", "Avoid NSAID; use Paracetamol / Acetaminophen for pain relief.", ddiList);
+            CheckDdi(allMedications, "warfarin", "diclofenac", "Major", "Potent NSAID antiplatelet synergy increases severe hemorrhage risk.", "Avoid co-administration; use alternative non-NSAID analgesics.", ddiList);
+            CheckDdi(allMedications, "methotrexate", "ibuprofen", "Contraindicated", "NSAIDs decrease renal tubular clearance of Methotrexate, precipitating bone marrow suppression and severe toxicity.", "Co-administration strictly contraindicated.", ddiList);
+            CheckDdi(allMedications, "methotrexate", "diclofenac", "Contraindicated", "Marked reduction in Methotrexate elimination resulting in fatal hematologic toxicity.", "Contraindicated; consult clinical rheumatologist/oncologist.", ddiList);
+            CheckDdi(allMedications, "sildenafil", "nitroglycerin", "Contraindicated", "PDE-5 inhibitors potentiate hypotensive effects of organic nitrates, risking cardiovascular collapse.", "Co-administration strictly contraindicated within 24-48 hours.", ddiList);
+            CheckDdi(allMedications, "tadalafil", "nitroglycerin", "Contraindicated", "Severe refractory hypotension and acute myocardial ischemia risk.", "Contraindicated; ensure nitrate-free interval of at least 48 hours.", ddiList);
+            CheckDdi(allMedications, "clopidogrel", "omeprazole", "Moderate", "Omeprazole inhibits CYP2C19 bioactivation of Clopidogrel, attenuating antiplatelet protection.", "Switch PPI to Pantoprazole which has minimal CYP2C19 inhibition.", ddiList);
+            CheckDdi(allMedications, "tramadol", "fluoxetine", "Major", "Concurrent serotonergic enhancement dramatically increases Serotonin Syndrome and seizure risk.", "Avoid combination or monitor for hyperreflexia, clonus, and agitation.", ddiList);
+            CheckDdi(allMedications, "tramadol", "sertraline", "Major", "Additive serotonergic activity precipitating acute Serotonin Syndrome.", "Consider alternative non-serotonergic analgesia.", ddiList);
+            CheckDdi(allMedications, "spironolactone", "lisinopril", "Major", "Combined potassium-sparing diuretic and ACE inhibitor therapy causes life-threatening hyperkalemia.", "Check baseline Serum Potassium and monitor weekly.", ddiList);
+            CheckDdi(allMedications, "spironolactone", "losartan", "Major", "Additive potassium retention leading to severe cardiac arrhythmias from hyperkalemia.", "Monitor renal panel and potassium within 7 days.", ddiList);
+            CheckDdi(allMedications, "ciprofloxacin", "theophylline", "Major", "Fluoroquinolone CYP1A2 inhibition elevates Theophylline serum concentration to toxic levels.", "Reduce Theophylline dose by 50% or choose Azithromycin/Levofloxacin.", ddiList);
+            CheckDdi(allMedications, "clarithromycin", "simvastatin", "Major", "Potent CYP3A4 inhibition elevates Simvastatin levels, inducing severe rhabdomyolysis.", "Suspend Simvastatin during Macrolide course or switch to Rosuvastatin.", ddiList);
+            CheckDdi(allMedications, "digoxin", "amiodarone", "Major", "Amiodarone reduces Digoxin renal clearance, causing digitalis toxicity (AV block, arrhythmias).", "Reduce Digoxin maintenance dose by 50% and check serum levels.", ddiList);
+
+            // 2. Real-Time Patient Allergy Screening
+            var patientAllergies = patient.Allergies?.ToList() ?? new List<PatientAllergy>();
+            foreach (var allergy in patientAllergies)
+            {
+                var allergenLower = (allergy.Allergen ?? string.Empty).ToLowerInvariant();
+
+                // Beta-Lactam / Penicillins
+                if (allergenLower.Contains("penicillin") || allergenLower.Contains("بنسلين") || allergenLower.Contains("amoxicillin") || allergenLower.Contains("augmentin"))
+                {
+                    var matches = candidateLower.Where(c => c.Contains("amoxicillin") || c.Contains("augmentin") || c.Contains("ampicillin") || c.Contains("amoxil") || c.Contains("piperacillin")).ToList();
+                    foreach (var m in matches)
+                    {
+                        allergyList.Add(new AllergyCrossReactionAlertItem(allergy.Allergen, m, "Direct IgE-Mediated Anaphylaxis Risk", "High Risk", "Do not administer. Select Macrolide (Azithromycin/Clarithromycin) or Fluoroquinolone."));
+                    }
+
+                    var cephMatches = candidateLower.Where(c => c.Contains("cephalexin") || c.Contains("cefazolin") || c.Contains("cefuroxime") || c.Contains("ceftriaxone")).ToList();
+                    foreach (var cm in cephMatches)
+                    {
+                        allergyList.Add(new AllergyCrossReactionAlertItem(allergy.Allergen, cm, "Possible 3-5% Beta-Lactam Cross-Reactivity", "Moderate-High Risk", "Use with caution if prior reaction was mild rash; avoid if prior anaphylaxis."));
+                    }
+                }
+
+                // Sulfonamides
+                if (allergenLower.Contains("sulfa") || allergenLower.Contains("سلفا") || allergenLower.Contains("sulfonamide"))
+                {
+                    var matches = candidateLower.Where(c => c.Contains("sulfamethoxazole") || c.Contains("bactrim") || c.Contains("septrin") || c.Contains("sulfasalazine") || c.Contains("celecoxib")).ToList();
+                    foreach (var m in matches)
+                    {
+                        allergyList.Add(new AllergyCrossReactionAlertItem(allergy.Allergen, m, "Cutaneous Hypersensitivity / Stevens-Johnson Syndrome", "High Risk", "Contraindicated. Switch to alternative non-sulfonamide antimicrobial."));
+                    }
+                }
+
+                // NSAIDs / Aspirin
+                if (allergenLower.Contains("aspirin") || allergenLower.Contains("nsaid") || allergenLower.Contains("اسبرين") || allergenLower.Contains("بروفين"))
+                {
+                    var matches = candidateLower.Where(c => c.Contains("aspirin") || c.Contains("ibuprofen") || c.Contains("diclofenac") || c.Contains("voltaren") || c.Contains("ketorolac") || c.Contains("naproxen")).ToList();
+                    foreach (var m in matches)
+                    {
+                        allergyList.Add(new AllergyCrossReactionAlertItem(allergy.Allergen, m, "AERD / Bronchospasm & Angioedema Risk", "High Risk", "Contraindicated. Use Paracetamol or topical analgesics."));
+                    }
+                }
+
+                // Opioids
+                if (allergenLower.Contains("codeine") || allergenLower.Contains("tramadol") || allergenLower.Contains("morphine") || allergenLower.Contains("مورفين"))
+                {
+                    var matches = candidateLower.Where(c => c.Contains("tramadol") || c.Contains("codeine") || c.Contains("morphine") || c.Contains("fentanyl") || c.Contains("oxycodone")).ToList();
+                    foreach (var m in matches)
+                    {
+                        allergyList.Add(new AllergyCrossReactionAlertItem(allergy.Allergen, m, "Opioid Hypersensitivity & Histamine Release", "High Risk", "Contraindicated. Use non-opioid multimodal analgesia."));
+                    }
+                }
+            }
+
+            var hasContra = ddiList.Any(d => d.Severity == "Contraindicated") || allergyList.Any(a => a.Severity == "High Risk");
+            var hasMajor = ddiList.Any(d => d.Severity == "Major");
+
+            return Result.Success(new RealTimeMedicationScreeningResponse(
+                PatientId: patient.PatientId,
+                PatientName: patient.User?.FullName ?? "Unknown",
+                KnownAllergiesCount: patientAllergies.Count,
+                ActiveMedicationsCount: activePrescriptionsCount,
+                HasContraindications: hasContra,
+                HasMajorInteractions: hasMajor,
+                HasAllergyAlerts: allergyList.Any(),
+                DrugInteractions: ddiList,
+                AllergyAlerts: allergyList
+            ));
+        }
+
+        private static void CheckDdi(List<string> medList, string drugA, string drugB, string severity, string mechanism, string recommendation, List<DrugInteractionAlertItem> list)
+        {
+            var matchA = medList.FirstOrDefault(m => m.Contains(drugA));
+            var matchB = medList.FirstOrDefault(m => m.Contains(drugB));
+
+            if (matchA != null && matchB != null && matchA != matchB)
+            {
+                if (!list.Any(i => (i.DrugA == matchA && i.DrugB == matchB) || (i.DrugA == matchB && i.DrugB == matchA)))
+                {
+                    list.Add(new DrugInteractionAlertItem(
+                        DrugA: matchA,
+                        DrugB: matchB,
+                        Severity: severity,
+                        Mechanism: mechanism,
+                        ClinicalRecommendation: recommendation
+                    ));
+                }
+            }
+        }
+
+        #endregion
     }
 }

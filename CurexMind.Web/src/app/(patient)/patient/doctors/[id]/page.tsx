@@ -32,10 +32,12 @@ interface DoctorProfile {
 }
 
 interface Review {
-  reviewerName: string;
+  patientName?: string;
+  reviewerName?: string;
   comment: string;
   rating: number;
-  date: string;
+  date?: string;
+  createdAt?: string;
 }
 
 const MOCK_BIO =
@@ -239,11 +241,11 @@ export default function DoctorProfilePage({
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/40 flex items-center justify-center text-brand-600 dark:text-brand-400 font-extrabold text-sm flex-shrink-0">
-                        {rev.reviewerName.substring(0, 2)}
+                        {(rev.patientName ?? rev.reviewerName ?? 'مر').substring(0, 2)}
                       </div>
                       <div>
                         <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                          {rev.reviewerName || 'مريض'}
+                          {rev.patientName ?? rev.reviewerName ?? 'مريض'}
                         </p>
                         <span className="text-xs text-amber-500 font-bold">
                           ★ {rev.rating || 5}
@@ -251,7 +253,7 @@ export default function DoctorProfilePage({
                       </div>
                     </div>
                     <span className="text-xs text-slate-400 font-medium">
-                      {rev.date || 'مؤخراً'}
+                      {rev.date ?? (rev.createdAt ? new Date(rev.createdAt).toLocaleDateString('ar-EG') : 'مؤخراً')}
                     </span>
                   </div>
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-2">

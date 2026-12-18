@@ -66,9 +66,8 @@ namespace CurexMind.API
 
                 options.AddPolicy("AuthLimiter", httpContext =>
                 {
-                    // Use X-Forwarded-For header if available (handles reverse proxies and test isolation)
-                    var ip = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                        ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    // Use actual connection IP — never trust X-Forwarded-For from untrusted proxies
+                    var ip = httpContext.Connection.RemoteIpAddress?.ToString()
                         ?? "unknown";
 
                     return RateLimitPartition.GetFixedWindowLimiter(
@@ -90,9 +89,22 @@ namespace CurexMind.API
                 ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
             });
 
-            
-            app.UseSwagger();
-            app.UseSwaggerUI();
+            // Security headers
+            app.Use(async (context, next) =>
+            {
+                context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                context.Response.Headers["X-Frame-Options"] = "DENY";
+                context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+                await next();
+            });
+
+            // Gate Swagger to development only
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseSwagger();
+                app.UseSwaggerUI();
+            }
 
             if (!app.Environment.IsDevelopment())
             {
@@ -106,6 +118,13 @@ namespace CurexMind.API
             app.UseAuthorization();
 
             app.MapControllers();
+            app.MapHub<CurexMind.API.Hubs.QueueDisplayHub>("/hubs/live-queue");
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<CurexMind.API.Data.ApplicationDbContext>();
+                CurexMind.API.Helpers.DbSeeder.EnsureCoreDataAsync(dbContext).GetAwaiter().GetResult();
+            }
 
             app.Run();
         }

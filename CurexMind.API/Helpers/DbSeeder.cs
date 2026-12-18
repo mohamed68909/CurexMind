@@ -13,6 +13,72 @@ namespace CurexMind.API.Helpers
 {
     public class DbSeeder
     {
+        public static async Task EnsureCoreDataAsync(ApplicationDbContext context)
+        {
+            var roleConfigs = new (string Id, string Name, string ConcurrencyStamp)[]
+            {
+                (DefaultRoles.Admin.Id, DefaultRoles.Admin.Name, DefaultRoles.Admin.ConcurrencyStamp),
+                (DefaultRoles.Patient.Id, DefaultRoles.Patient.Name, DefaultRoles.Patient.ConcurrencyStamp),
+                (DefaultRoles.Doctor.Id, DefaultRoles.Doctor.Name, DefaultRoles.Doctor.ConcurrencyStamp),
+                (DefaultRoles.Receptionist.Id, DefaultRoles.Receptionist.Name, DefaultRoles.Receptionist.ConcurrencyStamp),
+                (DefaultRoles.Nurse.Id, DefaultRoles.Nurse.Name, DefaultRoles.Nurse.ConcurrencyStamp),
+                (DefaultRoles.LabTechnician.Id, DefaultRoles.LabTechnician.Name, DefaultRoles.LabTechnician.ConcurrencyStamp),
+                (DefaultRoles.Pharmacist.Id, DefaultRoles.Pharmacist.Name, DefaultRoles.Pharmacist.ConcurrencyStamp),
+                (DefaultRoles.Accountant.Id, DefaultRoles.Accountant.Name, DefaultRoles.Accountant.ConcurrencyStamp),
+                (DefaultRoles.Manager.Id, DefaultRoles.Manager.Name, DefaultRoles.Manager.ConcurrencyStamp),
+            };
+
+            foreach (var r in roleConfigs)
+            {
+                var existingRole = await context.Roles.FirstOrDefaultAsync(x => x.Id == r.Id || x.Name == r.Name);
+                if (existingRole == null)
+                {
+                    await context.Roles.AddAsync(new ApplicationRole
+                    {
+                        Id = r.Id,
+                        Name = r.Name,
+                        NormalizedName = r.Name.ToUpperInvariant(),
+                        ConcurrencyStamp = r.ConcurrencyStamp
+                    });
+                }
+            }
+            await context.SaveChangesAsync();
+
+            // Ensure Admin user has Admin role
+            var adminRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == DefaultRoles.Admin.Name);
+            var adminUser = await context.Users.FirstOrDefaultAsync(u => u.Id == DefaultUsers.Admin.Id || u.Email == DefaultUsers.Admin.Email);
+            if (adminUser != null && adminRole != null)
+            {
+                var hasRole = await context.UserRoles.AnyAsync(ur => ur.UserId == adminUser.Id && ur.RoleId == adminRole.Id);
+                if (!hasRole)
+                {
+                    await context.UserRoles.AddAsync(new IdentityUserRole<string>
+                    {
+                        UserId = adminUser.Id,
+                        RoleId = adminRole.Id
+                    });
+                    await context.SaveChangesAsync();
+                }
+            }
+
+            // Ensure Patient user has Patient role
+            var patientRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == DefaultRoles.Patient.Name);
+            var patientUser = await context.Users.FirstOrDefaultAsync(u => u.Id == DefaultUsers.PatientUser.Id || u.Email == DefaultUsers.PatientUser.Email);
+            if (patientUser != null && patientRole != null)
+            {
+                var hasRole = await context.UserRoles.AnyAsync(ur => ur.UserId == patientUser.Id && ur.RoleId == patientRole.Id);
+                if (!hasRole)
+                {
+                    await context.UserRoles.AddAsync(new IdentityUserRole<string>
+                    {
+                        UserId = patientUser.Id,
+                        RoleId = patientRole.Id
+                    });
+                    await context.SaveChangesAsync();
+                }
+            }
+        }
+
         public static async Task SeedMockDataAsync(ApplicationDbContext context)
         {
             var hasher = new PasswordHasher<ApplicationUser>();
@@ -111,7 +177,12 @@ namespace CurexMind.API.Helpers
                     user.PasswordHash = hasher.HashPassword(user, "Doctor@123456");
 
                     await context.Users.AddAsync(user);
-                    await context.UserRoles.AddAsync(new IdentityUserRole<string> { UserId = userId, RoleId = adminRole.Id });
+                    // Assign Doctor role (not Admin!)
+                    var doctorRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "Doctor");
+                    if (doctorRole != null)
+                    {
+                        await context.UserRoles.AddAsync(new IdentityUserRole<string> { UserId = userId, RoleId = doctorRole.Id });
+                    }
 
                     var clinic = clinics[rand.Next(clinics.Count)];
                     var spec = specializations[rand.Next(specializations.Length)];
@@ -243,11 +314,13 @@ namespace CurexMind.API.Helpers
                 var rand = new Random();
                 var comments = new[]
                 {
-                    "Excellent doctor, very attentive and thorough explanation.",
-                    "Great experience at the clinic, minimal waiting time.",
-                    "Professional behavior, accurate diagnosis and helpful treatment plan.",
-                    "Very friendly staff and clean environment.",
-                    "Highly recommended doctor for all family medical care!"
+                    "طبيب ممتاز جداً ومستمع رائع للمريض، شرح لي كل التفاصيل والتشخيص بدقة متناهية.",
+                    "تجربة مريحة للغاية في العيادة، المواعيد دقيقة والتعامل راقٍ ومهني جداً.",
+                    "تشخيص دقيق وخطة علاجية واضحة وفعالة، تحسنت حالتي بشكل ملحوظ بعد الزيارة.",
+                    "معاملة ممتازة من الطبيب وطاقم التمريض والاستقبال، والعيادة نظيفة ومنظمة.",
+                    "طبيب خلوق ومتفهم، يجيب على كافة الاستفسارات برحابة صدر، أنصح به بشدة لكل عائلة.",
+                    "من أفضل الأطباء الذين تعاملت معهم، دقة عالية في الفحص والاهتمام بصحة المريض.",
+                    "استشارة طبية متكاملة واهتمام حقيقي بالمتابعة بعد العلاج، شكراً جزيلاً لمركز CurexMind."
                 };
                 var batch = new List<Review>();
 

@@ -8,12 +8,17 @@ import Swal from 'sweetalert2';
 import { useSettingsStore } from '@/store/settingsStore';
 
 interface Stay {
-  id: string;
+  stayId: string;
+  id?: string;
   patientName: string;
-  roomNumber: string;
-  bedNumber: string;
-  startDate: string;
-  endDate: string | null;
+  department: string;
+  roomBed: string;
+  roomNumber?: string;
+  bedNumber?: string;
+  stayType: string;
+  date: string;
+  startDate?: string;
+  endDate?: string | null;
   status: string;
 }
 
@@ -29,8 +34,8 @@ export default function StaysListPage() {
       setLoading(true);
       setError(null);
       const response = await apiClient.get('/api/Stay');
-      const data = response.data?.items ?? response.data ?? [];
-      setStays(data);
+      const data = response.data?.stays ?? response.data?.items ?? response.data ?? [];
+      setStays(Array.isArray(data) ? data : []);
     } catch (err: any) {
       console.error('Failed to fetch stays:', err);
       setError(
@@ -141,6 +146,9 @@ export default function StaysListPage() {
                   </tr>
                 ) : (
                   stays.map((stay) => {
+                    const stayKey = stay.stayId ?? stay.id ?? '';
+                    const roomBedDisplay = stay.roomBed || (stay.roomNumber && stay.bedNumber ? `${stay.roomNumber} / ${stay.bedNumber}` : 'N/A');
+                    const stayDate = stay.date ?? stay.startDate ?? '';
                     let statusClass =
                       'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200';
                     if (stay.status === 'Active')
@@ -152,7 +160,7 @@ export default function StaysListPage() {
 
                     return (
                       <tr
-                        key={stay.id}
+                        key={stayKey}
                         className="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors"
                       >
                         <td className="p-4">
@@ -168,15 +176,12 @@ export default function StaysListPage() {
                         <td className="p-4">
                           <div className="flex flex-col text-xs">
                             <span className="font-semibold text-slate-800 dark:text-slate-200">
-                              Room: {stay.roomNumber || 'A10'}
-                            </span>
-                            <span className="text-slate-400">
-                              Bed: {stay.bedNumber || 'B1'}
+                              {roomBedDisplay}
                             </span>
                           </div>
                         </td>
                         <td className="p-4 text-xs text-slate-500 dark:text-slate-400 font-sans">
-                          {new Date(stay.startDate).toLocaleDateString('en-US', {
+                          {new Date(stayDate).toLocaleDateString('en-US', {
                             dateStyle: 'medium',
                           })}
                         </td>
@@ -197,7 +202,7 @@ export default function StaysListPage() {
                         <td className="p-4 text-right">
                           {stay.status !== 'Completed' && stay.status !== 'Discharged' && (
                             <button
-                              onClick={() => handleCheckout(stay.id, stay.patientName)}
+                              onClick={() => handleCheckout(stayKey, stay.patientName)}
                               className="p-1.5 text-slate-400 hover:text-brand-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-end gap-1.5 ml-auto text-xs font-bold"
                               title="Checkout Patient"
                             >

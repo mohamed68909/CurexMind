@@ -189,5 +189,14 @@ namespace CurexMind.API.Controllers
             var result = await _emrService.GenerateLongitudinalRecordPrintAsync(patientId, cancellationToken);
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
+
+        [HttpPost("patients/{patientId:guid}/screen-medications")]
+        [Authorize]
+        [ProducesResponseType(typeof(RealTimeMedicationScreeningResponse), StatusCodes.Status200OK)]
+        public async Task<IActionResult> ScreenMedications(Guid patientId, [FromBody] ScreenCandidateMedicationsRequest request, CancellationToken cancellationToken)
+        {
+            var result = await _emrService.ScreenCandidateMedicationsAsync(patientId, request, cancellationToken);
+            return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+        }
     }
 }

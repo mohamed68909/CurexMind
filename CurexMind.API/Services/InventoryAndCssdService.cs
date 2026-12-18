@@ -661,6 +661,11 @@ namespace CurexMind.API.Services
 
         public async Task<Result<ConsumptionResponse>> LogConsumptionAndBillAsync(LogConsumptionAndBillRequest request, string staffUserId, CancellationToken cancellationToken = default)
         {
+            if (request.Quantity <= 0)
+            {
+                return Result.Failure<ConsumptionResponse>(new Error("Inventory.InvalidQuantity", "Quantity must be greater than zero."));
+            }
+
             var warehouse = await _context.InventoryWarehouses.FindAsync([request.WarehouseId], cancellationToken);
             if (warehouse == null)
             {
@@ -673,9 +678,9 @@ namespace CurexMind.API.Services
                 return Result.Failure<ConsumptionResponse>(InventoryErrors.ItemNotFound);
             }
 
-            // FEFO: Fetch batches ordered by ExpiryDate ascending with available quantity
+            // FEFO: Fetch batches ordered by ExpiryDate ascending with available quantity (exclude expired)
             var batches = await _context.InventoryStockBatches
-                .Where(b => b.WarehouseId == request.WarehouseId && b.InventoryItemId == request.InventoryItemId && b.QuantityOnHand > 0)
+                .Where(b => b.WarehouseId == request.WarehouseId && b.InventoryItemId == request.InventoryItemId && b.QuantityOnHand > 0 && b.ExpiryDate > DateTime.UtcNow)
                 .OrderBy(b => b.ExpiryDate)
                 .ToListAsync(cancellationToken);
 

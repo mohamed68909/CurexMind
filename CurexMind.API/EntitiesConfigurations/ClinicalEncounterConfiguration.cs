@@ -8,13 +8,15 @@ namespace CurexMind.API.EntitiesConfigurations
     {
         public void Configure(EntityTypeBuilder<ClinicalEncounter> builder)
         {
+            var encryptedConverter = new CurexMind.API.Helpers.EncryptedStringConverter();
+
             builder.ToTable("ClinicalEncounters");
             builder.HasKey(x => x.Id);
 
             builder.Property(x => x.ChiefComplaint).HasMaxLength(1000).IsRequired();
             builder.Property(x => x.HistoryOfPresentIllness).HasMaxLength(4000);
             builder.Property(x => x.PhysicalExamination).HasMaxLength(4000);
-            builder.Property(x => x.DiagnosisNotes).HasMaxLength(4000);
+            builder.Property(x => x.DiagnosisNotes).HasMaxLength(4000).HasConversion(encryptedConverter);
             builder.Property(x => x.PrimaryDiagnosisCode).HasMaxLength(20);
             builder.Property(x => x.PrimaryDiagnosisName).HasMaxLength(300);
             builder.Property(x => x.FollowUpInstructions).HasMaxLength(1000);

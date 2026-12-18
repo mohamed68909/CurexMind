@@ -35,72 +35,77 @@ namespace CurexMind.API.Services
 
             var duration = request.DurationMinutes > 0 ? request.DurationMinutes : 30;
 
-            // IsolationLevel.Serializable guarantees that concurrent transactions checking the same slot will serialize, preventing double booking
-            Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
-            if (_context.Database.IsRelational())
-            {
-                transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancel);
-            }
+            // Use execution strategy to support SQL Server retry logic with explicit transactions
+            var strategy = _context.Database.CreateExecutionStrategy();
 
-            try
+            return await strategy.ExecuteAsync(async () =>
             {
-                var conflict = await HasConflictAsync(request.DoctorId, request.Date, request.Time, duration, null, cancel);
+                Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
+                if (_context.Database.IsRelational())
+                {
+                    transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancel);
+                }
 
-                if (conflict)
+                try
+                {
+                    var conflict = await HasConflictAsync(request.DoctorId, request.Date, request.Time, duration, null, cancel);
+
+                    if (conflict)
+                    {
+                        if (transaction != null) await transaction.RollbackAsync(cancel);
+                        return Result.Failure<AppointmentDto>(AppointmentErrors.AlreadyExists);
+                    }
+
+                    var appointment = new Appointment
+                    {
+                        Id = Guid.NewGuid(),
+                        PatientId = patient.PatientId,
+                        DoctorId = doctor.Id,
+                        ClinicId = doctor.ClinicId,
+                        AppointmentDate = request.Date.Date,
+                        AppointmentTime = request.Time,
+                        Duration = duration,
+                        Type = request.AppointmentType,
+                        Status = request.Status ?? AppointmentStatus.Waiting,
+                        Notes = request.Notes,
+                        IsDeleted = false,
+                        UpdatedOn = DateTime.UtcNow
+                    };
+
+                    _context.Appointments.Add(appointment);
+                    await _context.SaveChangesAsync(cancel);
+
+                    if (transaction != null)
+                    {
+                        await transaction.CommitAsync(cancel);
+                    }
+
+                    var dto = new AppointmentDto
+                    {
+                        AppointmentId = appointment.Id,
+                        PatientName = patient.User?.FullName ?? "No Patient",
+                        DoctorName = doctor.FullName ?? "No Doctor",
+                        ClinicName = doctor.Clinic?.Name ?? "No Clinic",
+                        AppointmentType = appointment.Type.ToString(),
+                        Status = appointment.Status.ToString(),
+                        Date = appointment.AppointmentDate,
+                        Time = appointment.AppointmentTime.ToString(@"hh\:mm"),
+                        DurationMinutes = appointment.Duration,
+                        Notes = appointment.Notes,
+                    };
+
+                    return Result.Success(dto);
+                }
+                catch (DbUpdateException)
                 {
                     if (transaction != null) await transaction.RollbackAsync(cancel);
                     return Result.Failure<AppointmentDto>(AppointmentErrors.AlreadyExists);
                 }
-
-                var appointment = new Appointment
+                finally
                 {
-                    Id = Guid.NewGuid(),
-                    PatientId = patient.PatientId,
-                    DoctorId = doctor.Id,
-                    ClinicId = doctor.ClinicId,
-                    AppointmentDate = request.Date.Date,
-                    AppointmentTime = request.Time,
-                    Duration = duration,
-                    Type = request.AppointmentType,
-                    Status = request.Status ?? AppointmentStatus.Waiting,
-                    Notes = request.Notes,
-                    IsDeleted = false,
-                    UpdatedOn = DateTime.UtcNow
-                };
-
-                _context.Appointments.Add(appointment);
-                await _context.SaveChangesAsync(cancel);
-
-                if (transaction != null)
-                {
-                    await transaction.CommitAsync(cancel);
+                    if (transaction != null) await transaction.DisposeAsync();
                 }
-
-                var dto = new AppointmentDto
-                {
-                    AppointmentId = appointment.Id,
-                    PatientName = patient.User?.FullName ?? "No Patient",
-                    DoctorName = doctor.FullName ?? "No Doctor",
-                    ClinicName = doctor.Clinic?.Name ?? "No Clinic",
-                    AppointmentType = appointment.Type.ToString(),
-                    Status = appointment.Status.ToString(),
-                    Date = appointment.AppointmentDate,
-                    Time = appointment.AppointmentTime.ToString(@"hh\:mm"),
-                    DurationMinutes = appointment.Duration,
-                    Notes = appointment.Notes,
-                };
-
-                return Result.Success(dto);
-            }
-            catch (DbUpdateException)
-            {
-                if (transaction != null) await transaction.RollbackAsync(cancel);
-                return Result.Failure<AppointmentDto>(AppointmentErrors.AlreadyExists);
-            }
-            finally
-            {
-                if (transaction != null) await transaction.DisposeAsync();
-            }
+            });
         }
 
         public async Task<Result> UpdateAppointmentAsync(UpdateAppointmentDto request, CancellationToken cancel)
@@ -112,51 +117,56 @@ namespace CurexMind.API.Services
 
             var duration = request.DurationMinutes > 0 ? request.DurationMinutes : 30;
 
-            Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
-            if (_context.Database.IsRelational())
-            {
-                transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancel);
-            }
+            var strategy = _context.Database.CreateExecutionStrategy();
 
-            try
+            return await strategy.ExecuteAsync(async () =>
             {
-                var conflict = await HasConflictAsync(request.DoctorId, request.Date, request.Time, duration, request.AppointmentId, cancel);
-                if (conflict)
+                Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
+                if (_context.Database.IsRelational())
+                {
+                    transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancel);
+                }
+
+                try
+                {
+                    var conflict = await HasConflictAsync(request.DoctorId, request.Date, request.Time, duration, request.AppointmentId, cancel);
+                    if (conflict)
+                    {
+                        if (transaction != null) await transaction.RollbackAsync(cancel);
+                        return Result.Failure(AppointmentErrors.AlreadyExists);
+                    }
+
+                    appointment.PatientId = request.PatientId;
+                    appointment.DoctorId = request.DoctorId;
+                    appointment.ClinicId = request.ClinicId;
+                    appointment.AppointmentDate = request.Date.Date;
+                    appointment.AppointmentTime = request.Time;
+                    appointment.Duration = duration;
+                    appointment.Type = request.AppointmentType;
+                    appointment.Status = request.Status ?? AppointmentStatus.Waiting;
+                    appointment.Notes = request.Notes;
+                    appointment.UpdatedOn = DateTime.UtcNow;
+
+                    _context.Appointments.Update(appointment);
+                    await _context.SaveChangesAsync(cancel);
+
+                    if (transaction != null)
+                    {
+                        await transaction.CommitAsync(cancel);
+                    }
+
+                    return Result.Success();
+                }
+                catch (DbUpdateException)
                 {
                     if (transaction != null) await transaction.RollbackAsync(cancel);
                     return Result.Failure(AppointmentErrors.AlreadyExists);
                 }
-
-                appointment.PatientId = request.PatientId;
-                appointment.DoctorId = request.DoctorId;
-                appointment.ClinicId = request.ClinicId;
-                appointment.AppointmentDate = request.Date.Date;
-                appointment.AppointmentTime = request.Time;
-                appointment.Duration = duration;
-                appointment.Type = request.AppointmentType;
-                appointment.Status = request.Status ?? AppointmentStatus.Waiting;
-                appointment.Notes = request.Notes;
-                appointment.UpdatedOn = DateTime.UtcNow;
-
-                _context.Appointments.Update(appointment);
-                await _context.SaveChangesAsync(cancel);
-
-                if (transaction != null)
+                finally
                 {
-                    await transaction.CommitAsync(cancel);
+                    if (transaction != null) await transaction.DisposeAsync();
                 }
-
-                return Result.Success();
-            }
-            catch (DbUpdateException)
-            {
-                if (transaction != null) await transaction.RollbackAsync(cancel);
-                return Result.Failure(AppointmentErrors.AlreadyExists);
-            }
-            finally
-            {
-                if (transaction != null) await transaction.DisposeAsync();
-            }
+            });
         }
 
         public async Task<Result> DeleteAppointmentAsync(Guid appointmentId, CancellationToken cancel)
@@ -183,7 +193,16 @@ namespace CurexMind.API.Services
                     .ThenInclude(d => d.Clinic);
 
             var totalCount = await query.CountAsync(cancel);
-            if (totalCount == 0) return Result.Failure<PagedAppointmentResponse>(AppointmentErrors.NotFound);
+            if (totalCount == 0)
+            {
+                return Result.Success(new PagedAppointmentResponse(
+                    Data: Enumerable.Empty<ResponseDetailsAllAppointment>(),
+                    TotalCount: 0,
+                    Page: page,
+                    PageSize: pageSize,
+                    TotalPages: 0
+                ));
+            }
 
             var appointments = await query
                 .OrderBy(a => a.AppointmentDate)
@@ -375,60 +394,65 @@ GetMyAppointmentsAsync(
 
             var duration = 30;
 
-            Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
-            if (_context.Database.IsRelational())
-            {
-                transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancel);
-            }
+            var strategy = _context.Database.CreateExecutionStrategy();
 
-            try
+            return await strategy.ExecuteAsync(async () =>
             {
-                var conflict = await HasConflictAsync(doctor.Id, request.Date, request.Time, duration, null, cancel);
+                Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? transaction = null;
+                if (_context.Database.IsRelational())
+                {
+                    transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancel);
+                }
 
-                if (conflict)
+                try
+                {
+                    var conflict = await HasConflictAsync(doctor.Id, request.Date, request.Time, duration, null, cancel);
+
+                    if (conflict)
+                    {
+                        if (transaction != null) await transaction.RollbackAsync(cancel);
+                        return Result.Failure<ResponserAppointmentDto>(AppointmentErrors.AlreadyExists);
+                    }
+
+                    var appointment = new Appointment
+                    {
+                        Id = Guid.NewGuid(),
+                        PatientId = User,
+                        DoctorId = doctor.Id,
+                        ClinicId = doctor.ClinicId,
+                        AppointmentDate = request.Date.Date,
+                        AppointmentTime = request.Time,
+                        Duration = duration,
+                        Type = request.ConsultationType == "Video_Consultation" ? AppointmentType.First_Visit : AppointmentType.Initial_Exam,
+                        Status = AppointmentStatus.Waiting,
+                        Notes = request.ReasonForVisit,
+                        IsDeleted = false,
+                        UpdatedOn = DateTime.UtcNow
+                    };
+
+                    _context.Appointments.Add(appointment);
+                    await _context.SaveChangesAsync(cancel);
+
+                    if (transaction != null)
+                    {
+                        await transaction.CommitAsync(cancel);
+                    }
+
+                    return Result.Success(new ResponserAppointmentDto
+                    {
+                        AppointmentId = appointment.Id,
+                    });
+                }
+                catch (DbUpdateException)
                 {
                     if (transaction != null) await transaction.RollbackAsync(cancel);
                     return Result.Failure<ResponserAppointmentDto>(AppointmentErrors.AlreadyExists);
                 }
-
-                var appointment = new Appointment
+                finally
                 {
-                    Id = Guid.NewGuid(),
-                    PatientId = User,
-                    DoctorId = doctor.Id,
-                    ClinicId = doctor.ClinicId,
-                    AppointmentDate = request.Date.Date,
-                    AppointmentTime = request.Time,
-                    Duration = duration,
-                    Type = request.ConsultationType == "Video_Consultation" ? AppointmentType.First_Visit : AppointmentType.Initial_Exam,
-                    Status = AppointmentStatus.Waiting,
-                    Notes = request.ReasonForVisit,
-                    IsDeleted = false,
-                    UpdatedOn = DateTime.UtcNow
-                };
-
-                _context.Appointments.Add(appointment);
-                await _context.SaveChangesAsync(cancel);
-
-                if (transaction != null)
-                {
-                    await transaction.CommitAsync(cancel);
+                    if (transaction != null) await transaction.DisposeAsync();
                 }
-
-                return Result.Success(new ResponserAppointmentDto
-                {
-                    AppointmentId = appointment.Id,
-                });
-            }
-            catch (DbUpdateException)
-            {
-                if (transaction != null) await transaction.RollbackAsync(cancel);
-                return Result.Failure<ResponserAppointmentDto>(AppointmentErrors.AlreadyExists);
-            }
-            finally
-            {
-                if (transaction != null) await transaction.DisposeAsync();
-            }
+            });
         }
 
         private async Task<bool> HasConflictAsync(

@@ -159,6 +159,7 @@ namespace CurexMind.API.Services
         public async Task<Result<DoctorDetailsResponse>> GetAsync(Guid id, CancellationToken ct = default)
         {
             var doctor = await _context.Doctors
+                .AsNoTracking()
                 .Include(d => d.Clinic)
                 .Include(d => d.User)
                     .ThenInclude(u => u.ProfileImage)
@@ -168,6 +169,9 @@ namespace CurexMind.API.Services
 
             if (doctor == null)
                 return Result.Failure<DoctorDetailsResponse>(DoctorErrors.NotFound);
+
+            var reviewsCount = doctor.Reviews.Count;
+            var avgRating = reviewsCount > 0 ? Math.Round(doctor.Reviews.Average(r => r.Rating), 1) : 4.8;
 
             return Result.Success(new DoctorDetailsResponse
             {
@@ -181,16 +185,18 @@ namespace CurexMind.API.Services
                 Gender = doctor.Gender,
                 ConsultationDurationMinutes = doctor.ConsultationDurationMinutes,
                 ClinicId = doctor.ClinicId,
-                ClinicName = doctor.Clinic.Name,
+                ClinicName = doctor.Clinic?.Name ?? "عيادة CurexMind",
                 YearsOfExperience = doctor.YearsOfExperience,
                 Languages = doctor.Languages,
                 Bio = doctor.Bio,
                 Price = doctor.Price,
+                Rating = avgRating,
+                ReviewsCount = reviewsCount,
                 ProfileImageUrl = doctor.User?.ProfileImage?.StoredFileName,
                 Reviews = doctor.Reviews.Select(r => new ReviewResponse
                 {
                     Id = r.Id,
-                    PatientName = r.User?.FullName ?? "Unknown",
+                    PatientName = r.User?.FullName ?? "مريض",
                     Rating = r.Rating,
                     Comment = r.Comment,
                     CreatedAt = r.CreatedAt
@@ -200,38 +206,37 @@ namespace CurexMind.API.Services
 
         public async Task<Result<PagedDoctorResponse>> GetAll(int page = 1, int pageSize = 10, string? search = null, CancellationToken ct = default)
         {
-            IQueryable<Doctor> query = _context.Doctors
-                .Include(d => d.Clinic)
-                .Include(d => d.User).ThenInclude(u => u.ProfileImage)
-                .Include(u => u.Reviews);
+            var query = _context.Doctors
+                .AsNoTracking()
+                .Where(d => !d.IsDeleted);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var searchLower = search.ToLower();
+                var searchLower = search.Trim().ToLower();
                 query = query.Where(d => 
                     d.FullName.ToLower().Contains(searchLower) ||
                     d.Specialization.ToLower().Contains(searchLower) ||
-                    d.Clinic.Name.ToLower().Contains(searchLower));
+                    (d.Clinic != null && d.Clinic.Name.ToLower().Contains(searchLower)));
             }
 
             var totalCount = await query.CountAsync(ct);
 
-            var list = await query
+            var data = await query
+                .OrderBy(d => d.FullName)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
+                .Select(d => new DoctorListResponse
+                {
+                    Id = d.Id,
+                    FullName = d.FullName,
+                    Specialization = d.Specialization,
+                    ClinicName = d.Clinic != null ? d.Clinic.Name : string.Empty,
+                    ProfileImageUrl = d.User != null && d.User.ProfileImage != null ? d.User.ProfileImage.StoredFileName : string.Empty,
+                    Price = d.Price,
+                    ReviewsCount = d.Reviews.Count,
+                    Rating = d.Reviews.Any() ? Math.Round(d.Reviews.Average(r => r.Rating), 1) : 4.8
+                })
                 .ToListAsync(ct);
-
-            var data = list.Select(d => new DoctorListResponse
-            {
-                Id = d.Id,
-                FullName = d.FullName,
-                Specialization = d.Specialization,
-                ClinicName = d.Clinic?.Name ?? string.Empty,
-                ProfileImageUrl = d.User?.ProfileImage?.StoredFileName ?? string.Empty,
-                Price = d.Price,
-                ReviewsCount = d.Reviews.Count,
-                Rating = d.Reviews.Count == 0 ? 0 : d.Reviews.Average(r => r.Rating)
-            }).ToList();
 
             var response = new PagedDoctorResponse(
                 Data: data,

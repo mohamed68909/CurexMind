@@ -74,13 +74,16 @@ namespace CurexMind.API.Extentions
             }
 
             services.AddDbContext<ApplicationDbContext>(options =>
+            {
                 options.UseSqlServer(connectionString, sqlOptions =>
                 {
                     sqlOptions.EnableRetryOnFailure(
                         maxRetryCount: 10,
                         maxRetryDelay: TimeSpan.FromSeconds(30),
                         errorNumbersToAdd: null);
-                }));
+                });
+                options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+            });
 
             services.AddIdentity<ApplicationUser, ApplicationRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -146,6 +149,7 @@ namespace CurexMind.API.Extentions
 
         private static IServiceCollection AddRegistrationConfig(this IServiceCollection services)
         {
+            services.AddSingleton<IEncryptionService, AesEncryptionService>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IPatientService, PatientService>();
             services.AddScoped<IDoctorService, DoctorService>();
@@ -180,6 +184,10 @@ namespace CurexMind.API.Extentions
             services.AddScoped<ITelemedicineAndRpmService, TelemedicineAndRpmService>();
             services.AddScoped<IEmpiAndPortalService, EmpiAndPortalService>();
             services.AddScoped<IClinicalTrialsAndBiobankService, ClinicalTrialsAndBiobankService>();
+            services.AddScoped<IClinicalOrderSetService, ClinicalOrderSetService>();
+            services.AddScoped<IMedicalPdfReportGenerator, MedicalPdfReportGenerator>();
+            services.AddScoped<IQueueNotificationService, QueueNotificationService>();
+            services.AddSignalR();
 
             services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, CurexMind.API.Authentication.PermissionPolicyProvider>();
             services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, CurexMind.API.Authentication.PermissionAuthorizationHandler>();

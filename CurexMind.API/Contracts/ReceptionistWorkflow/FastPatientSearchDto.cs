@@ -15,6 +15,8 @@ namespace CurexMind.API.Contracts.ReceptionistWorkflow
         decimal OutstandingBalance,
         DateTime? NextAppointmentDate,
         string? NextDoctorName,
-        string? ProfileImageUrl
+        string? ProfileImageUrl,
+        double MatchScore = 1.0,
+        string MatchType = "Exact"
     );
 }

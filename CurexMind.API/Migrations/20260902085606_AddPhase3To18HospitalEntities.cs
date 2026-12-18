@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -27,6 +27,8 @@ namespace CurexMind.API.Migrations
                 keyColumn: "Id",
                 keyValue: "8757DDE1-DA74-4A92-9EEB-46C4A35AC090");
 
+            // Preserved existing Clinics to avoid FK violation with Reviews
+            /*
             migrationBuilder.DeleteData(
                 table: "Clinics",
                 keyColumn: "Id",
@@ -46,6 +48,7 @@ namespace CurexMind.API.Migrations
                 table: "Clinics",
                 keyColumn: "Id",
                 keyValue: new Guid("33333333-3333-3333-3333-333333333007"));
+            */
 
             migrationBuilder.AddColumn<string>(
                 name: "AdmissionDiagnosis",
@@ -397,7 +400,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ReceptionistUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_CashDrawerShifts_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -440,7 +443,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PrimaryDoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ChronicCarePlans_Patients_PatientId",
                         column: x => x.PatientId,
@@ -487,13 +490,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.AppointmentId,
                         principalTable: "Appointments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ClinicalEncounters_AspNetUsers_SignedOffByDoctorId",
                         column: x => x.SignedOffByDoctorId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ClinicalEncounters_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -548,13 +551,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.ReceivingStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ClinicalHandoverSbars_AspNetUsers_ReportingStaffUserId",
                         column: x => x.ReportingStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ClinicalHandoverSbars_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -602,7 +605,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.DiagnosingDoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ClinicalProblems_Patients_PatientId",
                         column: x => x.PatientId,
@@ -684,7 +687,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.OperatorStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_CssdSterilizationCycles_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -725,7 +728,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.DischargedByDoctorId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_DischargeSummaries_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -890,7 +893,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AssignedNurseUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EmergencyVisits_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -901,13 +904,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.AssignedDoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EmergencyVisits_Patients_PatientId",
                         column: x => x.PatientId,
                         principalTable: "Patients",
                         principalColumn: "PatientId",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -941,7 +944,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.InfectionControlNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_HaiSurveillanceRecords_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -985,7 +988,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.NurseStaffId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_InpatientRoundNotes_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1114,7 +1117,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AccessedByUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_MedicalRecordAuditLogs_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1233,7 +1236,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AcknowledgedByDoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PatientCdssAlerts_Patients_PatientId",
                         column: x => x.PatientId,
@@ -1349,7 +1352,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ResolvedByStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PatientDuplicateMatches_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1488,7 +1491,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AppointmentId,
                         principalTable: "Appointments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PatientQueueEntries_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1544,7 +1547,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.CollectedByUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PatientReceipts_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1595,13 +1598,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.RecordedByStaffId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PatientRiskAlerts_AspNetUsers_ResolvedByStaffId",
                         column: x => x.ResolvedByStaffId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PatientRiskAlerts_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1647,7 +1650,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ReportedByStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PatientSafetyIncidents_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1658,7 +1661,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PatientId,
                         principalTable: "Patients",
                         principalColumn: "PatientId",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -1741,7 +1744,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ApprovedByUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PurchaseOrders_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1778,7 +1781,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AuditorStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_QualityAuditRecords_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1854,7 +1857,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AcknowledgedByStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RpmTelemetryReadings_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -1995,7 +1998,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.EncounterId,
                         principalTable: "ClinicalEncounters",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_DiagnosticOrders_Doctors_DoctorId",
                         column: x => x.DoctorId,
@@ -2116,7 +2119,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.EncounterId,
                         principalTable: "ClinicalEncounters",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Prescriptions_Doctors_DoctorId",
                         column: x => x.DoctorId,
@@ -2196,7 +2199,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ActivatedByUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EmergencyCodeActivations_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2207,7 +2210,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ResuscitationLeaderDoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EmergencyCodeActivations_EmergencyVisits_EmergencyVisitId",
                         column: x => x.EmergencyVisitId,
@@ -2247,7 +2250,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ExecutedByNurseUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EmergencyStatOrders_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2258,7 +2261,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.DoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EmergencyStatOrders_EmergencyVisits_EmergencyVisitId",
                         column: x => x.EmergencyVisitId,
@@ -2302,7 +2305,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.TriageNurseUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EmergencyTriageAssessments_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2426,7 +2429,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PerformedByUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_StockMovementLedgers_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2479,7 +2482,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ClinicId,
                         principalTable: "Clinics",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_MedicationInventoryBatches_MedicationCatalogItems_MedicationCatalogItemId",
                         column: x => x.MedicationCatalogItemId,
@@ -2520,7 +2523,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AppointmentId,
                         principalTable: "Appointments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_QueueTokens_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2543,7 +2546,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.QueueEntryId,
                         principalTable: "PatientQueueEntries",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_QueueTokens_Patients_PatientId",
                         column: x => x.PatientId,
@@ -2615,7 +2618,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.InvestigatedByStaffUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_IncidentRootCauseAnalyses_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2739,7 +2742,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AnesthesiologistId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_SurgeryBookings_Doctors_LeadSurgeonId",
                         column: x => x.LeadSurgeonId,
@@ -2828,13 +2831,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.CollectedByStaffId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_LabSpecimens_AspNetUsers_ReceivedByStaffId",
                         column: x => x.ReceivedByStaffId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_LabSpecimens_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2845,7 +2848,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.DiagnosticOrderId,
                         principalTable: "DiagnosticOrders",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_LabSpecimens_Patients_PatientId",
                         column: x => x.PatientId,
@@ -2891,7 +2894,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PerformedByRadiographerId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RadiologyStudies_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2902,7 +2905,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.DiagnosticOrderId,
                         principalTable: "DiagnosticOrders",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RadiologyStudies_Patients_PatientId",
                         column: x => x.PatientId,
@@ -2914,7 +2917,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.RoomId,
                         principalTable: "Rooms",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -2949,7 +2952,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ReviewedBySpecialistId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_AspDrugPreAuths_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -2960,7 +2963,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.RequestedByDoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_AspDrugPreAuths_Patients_PatientId",
                         column: x => x.PatientId,
@@ -3004,7 +3007,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.DispensingPharmacistId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ControlledSubstanceLogs_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3015,13 +3018,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.WitnessStaffId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ControlledSubstanceLogs_Doctors_OrderingDoctorId",
                         column: x => x.OrderingDoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ControlledSubstanceLogs_MedicationCatalogItems_MedicationCatalogItemId",
                         column: x => x.MedicationCatalogItemId,
@@ -3033,7 +3036,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PatientId,
                         principalTable: "Patients",
                         principalColumn: "PatientId",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ControlledSubstanceLogs_Prescriptions_PrescriptionId",
                         column: x => x.PrescriptionId,
@@ -3071,7 +3074,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PharmacistUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PrescriptionDispenseOrders_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3082,7 +3085,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.WitnessUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PrescriptionDispenseOrders_Patients_PatientId",
                         column: x => x.PatientId,
@@ -3174,7 +3177,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AppointmentId,
                         principalTable: "Appointments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_TelemedicineSessions_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3197,7 +3200,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PrescriptionId,
                         principalTable: "Prescriptions",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -3246,7 +3249,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.StudyArmId,
                         principalTable: "TrialStudyArms",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -3319,7 +3322,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.TransferredByStaffId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_BedTransferLogs_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3385,19 +3388,19 @@ namespace CurexMind.API.Migrations
                         column: x => x.EncounterId,
                         principalTable: "ClinicalEncounters",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_BillingChargeItems_EmergencyVisits_EmergencyVisitId",
                         column: x => x.EmergencyVisitId,
                         principalTable: "EmergencyVisits",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_BillingChargeItems_Invoices_InvoiceId",
                         column: x => x.InvoiceId,
                         principalTable: "Invoices",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_BillingChargeItems_Patients_PatientId",
                         column: x => x.PatientId,
@@ -3409,13 +3412,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.StayId,
                         principalTable: "Stays",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_BillingChargeItems_SurgeryBookings_SurgeryBookingId",
                         column: x => x.SurgeryBookingId,
                         principalTable: "SurgeryBookings",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -3450,13 +3453,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.CirculatingNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_IntraOpLogs_AspNetUsers_ScrubNurseId",
                         column: x => x.ScrubNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_IntraOpLogs_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3502,7 +3505,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ReportedByDoctorId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_OperativeReports_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3548,7 +3551,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PacuNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PacuRecords_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3594,7 +3597,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.EvaluatedByDoctorId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PreOpEvaluations_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3683,19 +3686,19 @@ namespace CurexMind.API.Migrations
                         column: x => x.SignInNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_SurgicalSafetyChecklists_AspNetUsers_SignOutNurseId",
                         column: x => x.SignOutNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_SurgicalSafetyChecklists_AspNetUsers_TimeOutNurseId",
                         column: x => x.TimeOutNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_SurgicalSafetyChecklists_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3748,7 +3751,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PerformedByTechId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_LabTestParameterResults_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3759,7 +3762,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.DiagnosticOrderItemId,
                         principalTable: "DiagnosticOrderItems",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_LabTestParameterResults_LabSpecimens_LabSpecimenId",
                         column: x => x.LabSpecimenId,
@@ -3799,7 +3802,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PanicAcknowledgedByDoctorId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_LabVerificationReports_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3810,7 +3813,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.VerifiedByDoctorId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_LabVerificationReports_LabSpecimens_LabSpecimenId",
                         column: x => x.LabSpecimenId,
@@ -3846,7 +3849,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AcknowledgedByDoctorId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RadiologyCriticalAlerts_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3893,7 +3896,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.ReportedByRadiologistId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RadiologyReports_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3938,7 +3941,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AdministeredByNurseId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_InpatientMarItems_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -3949,7 +3952,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PrescriptionItemId,
                         principalTable: "PrescriptionItems",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_InpatientMarItems_Stays_StayId",
                         column: x => x.StayId,
@@ -3998,7 +4001,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.BatchId,
                         principalTable: "MedicationInventoryBatches",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PrescriptionDispenseItems_PrescriptionDispenseOrders_PrescriptionDispenseOrderId",
                         column: x => x.PrescriptionDispenseOrderId,
@@ -4010,7 +4013,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.PrescriptionItemId,
                         principalTable: "PrescriptionItems",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -4049,7 +4052,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.CheckedOutByUserId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_BioSpecimenSamples_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -4066,7 +4069,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.TrialSubjectId,
                         principalTable: "TrialSubjectEnrollments",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -4163,13 +4166,13 @@ namespace CurexMind.API.Migrations
                         column: x => x.EncounterId,
                         principalTable: "ClinicalEncounters",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_MedicalClaims_EmergencyVisits_EmergencyVisitId",
                         column: x => x.EmergencyVisitId,
                         principalTable: "EmergencyVisits",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_MedicalClaims_PatientInsurancePolicies_PatientInsurancePolicyId",
                         column: x => x.PatientInsurancePolicyId,
@@ -4209,7 +4212,7 @@ namespace CurexMind.API.Migrations
                         column: x => x.AuthoredByRadiologistId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_RadiologyReportAddenda_AspNetUsers_UpdatedById",
                         column: x => x.UpdatedById,
@@ -4347,27 +4350,29 @@ namespace CurexMind.API.Migrations
                 name: "IX_Patient_MRN",
                 table: "Patients",
                 column: "MedicalRecordNumber",
-                unique: true);
+                unique: true,
+                filter: "[MedicalRecordNumber] IS NOT NULL AND [MedicalRecordNumber] <> ''");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Patient_NationalId",
                 table: "Patients",
                 column: "NationalId",
                 unique: true,
-                filter: "[NationalId] IS NOT NULL");
+                filter: "[NationalId] IS NOT NULL AND [NationalId] <> ''");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Patient_PassportNumber",
                 table: "Patients",
                 column: "PassportNumber",
                 unique: true,
-                filter: "[PassportNumber] IS NOT NULL");
+                filter: "[PassportNumber] IS NOT NULL AND [PassportNumber] <> ''");
 
             migrationBuilder.CreateIndex(
                 name: "IX_DoctorLicenseNumber",
                 table: "Doctors",
                 column: "LicenseNumber",
-                unique: true);
+                unique: true,
+                filter: "[LicenseNumber] IS NOT NULL AND [LicenseNumber] <> ''");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Clinics_UpdatedById1",
@@ -6062,7 +6067,7 @@ namespace CurexMind.API.Migrations
                 column: "ClinicId",
                 principalTable: "Clinics",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.SetNull);
+                onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Clinics_AspNetUsers_UpdatedById1",
@@ -6635,6 +6640,8 @@ namespace CurexMind.API.Migrations
                 oldType: "bit",
                 oldNullable: true);
 
+            // Clinics already exist in database
+            /*
             migrationBuilder.InsertData(
                 table: "Clinics",
                 columns: new[] { "Id", "CreatedDate", "Description", "IsActive", "Location", "Name" },
@@ -6645,6 +6652,7 @@ namespace CurexMind.API.Migrations
                     { new Guid("33333333-3333-3333-3333-333333333006"), new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), "Riverside clinic focusing on ophthalmology and psychiatry.", true, "987 Riverside Dr, Cityville", "Riverside Clinic" },
                     { new Guid("33333333-3333-3333-3333-333333333007"), new DateTime(2025, 9, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), "Greenfield clinic offering comprehensive medical care.", true, "159 Greenfield Ln, Cityville", "Greenfield Clinic" }
                 });
+            */
 
             migrationBuilder.UpdateData(
                 table: "Patients",

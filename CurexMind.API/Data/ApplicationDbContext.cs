@@ -146,6 +146,10 @@ namespace CurexMind.API.Data
             modelBuilder.Entity<TrialAdverseEvent>().HasQueryFilter(x => !x.IsDeleted);
             modelBuilder.Entity<BioSpecimenSample>().HasQueryFilter(x => !x.IsDeleted);
 
+            // Clinical Order Sets & Protocols
+            modelBuilder.Entity<ClinicalOrderSet>().HasQueryFilter(x => !x.IsDeleted);
+            modelBuilder.Entity<ClinicalOrderSetItem>().HasQueryFilter(x => !x.IsDeleted);
+
             modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
         }
 
@@ -163,7 +167,42 @@ namespace CurexMind.API.Data
 
         private void PopulateAuditFields()
         {
-            var userId = _httpContextAccessor?.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var httpContext = _httpContextAccessor?.HttpContext;
+            var userId = httpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var correlationId = httpContext?.Items["X-Correlation-ID"]?.ToString()
+                ?? httpContext?.Response?.Headers["X-Correlation-ID"].FirstOrDefault();
+
+            // HIPAA Immutability Enforcement for MedicalRecordAuditLog
+            foreach (var auditEntry in ChangeTracker.Entries<MedicalRecordAuditLog>())
+            {
+                if (auditEntry.State == EntityState.Modified || auditEntry.State == EntityState.Deleted)
+                {
+                    throw new InvalidOperationException("HIPAA Audit Trail Violation: MedicalRecordAuditLog records are strictly immutable and cannot be updated or deleted.");
+                }
+
+                if (auditEntry.State == EntityState.Added)
+                {
+                    if (string.IsNullOrWhiteSpace(auditEntry.Entity.CorrelationId))
+                    {
+                        auditEntry.Entity.CorrelationId = correlationId;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(auditEntry.Entity.IpAddress))
+                    {
+                        auditEntry.Entity.IpAddress = httpContext?.Connection?.RemoteIpAddress?.ToString();
+                    }
+
+                    if (string.IsNullOrWhiteSpace(auditEntry.Entity.UserAgent))
+                    {
+                        auditEntry.Entity.UserAgent = httpContext?.Request?.Headers["User-Agent"].FirstOrDefault();
+                    }
+
+                    if (string.IsNullOrWhiteSpace(auditEntry.Entity.AccessedByUserId) && !string.IsNullOrWhiteSpace(userId))
+                    {
+                        auditEntry.Entity.AccessedByUserId = userId;
+                    }
+                }
+            }
 
             foreach (var entry in ChangeTracker.Entries<Auditable>())
             {
@@ -311,5 +350,9 @@ namespace CurexMind.API.Data
         public DbSet<Review> Reviews => Set<Review>();
         public DbSet<Payment> Payments => Set<Payment>();
         public DbSet<ServiceType> ServiceTypes => Set<ServiceType>();
+
+        // Clinical Order Sets & Protocols
+        public DbSet<ClinicalOrderSet> ClinicalOrderSets => Set<ClinicalOrderSet>();
+        public DbSet<ClinicalOrderSetItem> ClinicalOrderSetItems => Set<ClinicalOrderSetItem>();
     }
 }

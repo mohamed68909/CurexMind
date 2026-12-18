@@ -38,8 +38,14 @@ public class AuthService(
         if (emailIsExists)
             return Result.Failure<AuthResponse>(UserErrors.DuplicatedEmail);
 
-        var user = request.Adapt<ApplicationUser>();
-        user.UserName = _userHelpers.GetUserName(request.Email);
+        var user = new ApplicationUser
+        {
+            Email = request.Email,
+            PhoneNumber = request.PhoneNumber,
+            FullName = request.FullName,
+            UserName = _userHelpers.GetUserName(request.Email),
+            EmailConfirmed = true
+        };
 
         var result = await _userManager.CreateAsync(user, request.Password);
 

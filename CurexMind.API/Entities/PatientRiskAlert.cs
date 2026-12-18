@@ -29,7 +29,7 @@ namespace CurexMind.API.Entities
 
     public class MedicalRecordAuditLog : Auditable
     {
-        public Guid Id { get; set; } = Guid.NewGuid();
+        public Guid Id { get; set; } = Guid.CreateVersion7();
 
         public Guid PatientId { get; set; }
         public Patient? Patient { get; set; }
@@ -37,7 +37,9 @@ namespace CurexMind.API.Entities
         public string AccessedByUserId { get; set; } = string.Empty;
         public ApplicationUser? AccessedByUser { get; set; }
 
-        public string Action { get; set; } = string.Empty; // e.g. "ViewedUnifiedEHR", "ExportedMedicalRecord"
+        public string Action { get; set; } = string.Empty; // e.g. "ViewedUnifiedEHR", "ExportedMedicalRecord", "BreakGlassAccess"
+        public string ResourceName { get; set; } = "UnifiedEHR";
+        public string? CorrelationId { get; set; }
         public DateTime AccessedAt { get; set; } = DateTime.UtcNow;
         public string? IpAddress { get; set; }
         public string? UserAgent { get; set; }

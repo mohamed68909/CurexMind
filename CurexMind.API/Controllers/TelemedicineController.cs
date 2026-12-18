@@ -81,7 +81,7 @@ namespace CurexMind.API.Controllers
 
         [HttpPost("sessions/{id:guid}/start")]
         [Authorize]
-        [HasPermission(Permissions.Telemedicine.JoinRoom)]
+        [HasPermission(Permissions.Telemedicine.ScheduleSession)]
         [ProducesResponseType(typeof(TelemedicineSessionResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> StartConsultation(Guid id, CancellationToken cancellationToken)
         {
@@ -92,7 +92,7 @@ namespace CurexMind.API.Controllers
 
         [HttpPost("sessions/{id:guid}/complete")]
         [Authorize]
-        [HasPermission(Permissions.Telemedicine.JoinRoom)]
+        [HasPermission(Permissions.Telemedicine.ScheduleSession)]
         [ProducesResponseType(typeof(TelemedicineSessionResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> CompleteConsultation(Guid id, [FromBody] CompleteConsultationRequest request, CancellationToken cancellationToken)
         {

@@ -153,7 +153,7 @@ namespace CurexMind.API.Services
                 .ToListAsync(cancel);
 
             if (!invoices.Any())
-                return Result.Failure<IEnumerable<InvoiceSummaryDto>>(InvoiceErrors.NotFound);
+                return Result.Success(Enumerable.Empty<InvoiceSummaryDto>());
 
             var list = invoices.Select(i => new InvoiceSummaryDto
             {

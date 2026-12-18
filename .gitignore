@@ -391,4 +391,8 @@ next-env.d.ts
 # Runtime patient uploads
 **/wwwroot/uploads/patient-documents/*.pdf
 
+# External agent memory tool
+claude-mem/
+
+
 

@@ -43,6 +43,8 @@ namespace CurexMind.API.EntitiesConfigurations
             builder.HasKey(x => x.Id);
 
             builder.Property(x => x.Action).HasMaxLength(100).IsRequired();
+            builder.Property(x => x.ResourceName).HasMaxLength(100).HasDefaultValue("UnifiedEHR");
+            builder.Property(x => x.CorrelationId).HasMaxLength(100);
             builder.Property(x => x.IpAddress).HasMaxLength(50);
             builder.Property(x => x.UserAgent).HasMaxLength(500);
             builder.Property(x => x.AccessReason).HasMaxLength(500);
@@ -59,6 +61,7 @@ namespace CurexMind.API.EntitiesConfigurations
                 .OnDelete(DeleteBehavior.SetNull);
 
             builder.HasIndex(x => new { x.PatientId, x.AccessedAt }).HasDatabaseName("IX_MedicalRecordAuditLog_Patient_AccessedAt");
+            builder.HasIndex(x => x.CorrelationId).HasDatabaseName("IX_MedicalRecordAuditLog_CorrelationId");
         }
     }
 }

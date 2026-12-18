@@ -5,6 +5,7 @@ using CurexMind.API.Data;
 using CurexMind.API.Entities;
 using CurexMind.API.Enums;
 using CurexMind.API.Errors;
+using CurexMind.API.Helpers;
 using CurexMind.API.Services.Interface;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -37,54 +38,65 @@ namespace CurexMind.API.Services
                 return Result.Success<IReadOnlyList<FastPatientSearchResult>>(Array.Empty<FastPatientSearchResult>());
             }
 
-            var q = query.Trim().ToLower();
+            var rawQuery = query.Trim();
+            var normQuery = ArabicSearchHelper.NormalizeArabic(rawQuery);
+            var phoneDigits = ArabicSearchHelper.NormalizePhoneNumber(rawQuery);
 
-            var patients = await _context.Patients
+            // Fetch candidate pool for client-side normalization & scoring
+            var candidatePatients = await _context.Patients
                 .Include(p => p.User).ThenInclude(u => u!.ProfileImage)
-                .Where(p =>
-                    (p.User != null && p.User.FullName.ToLower().Contains(q)) ||
-                    (p.User != null && p.User.PhoneNumber != null && p.User.PhoneNumber.Contains(q)) ||
-                    (p.NationalId != null && p.NationalId.Contains(q)) ||
-                    (p.PassportNumber != null && p.PassportNumber.ToLower().Contains(q)) ||
-                    p.MedicalRecordNumber.ToLower().Contains(q)
-                )
-                .Take(20)
+                .Where(p => !p.IsDeleted)
+                .Take(200)
                 .ToListAsync(cancellationToken);
 
-            var results = new List<FastPatientSearchResult>();
+            var scoredList = new List<FastPatientSearchResult>();
 
-            foreach (var p in patients)
+            foreach (var p in candidatePatients)
             {
-                var unpaidInvoices = await _context.Invoices
-                    .Where(i => i.PatientId == p.PatientId && i.Status != InvoiceStatus.Paid)
-                    .ToListAsync(cancellationToken);
+                var fullName = p.User?.FullName ?? string.Empty;
+                var phone = p.User?.PhoneNumber;
 
-                var totalDue = unpaidInvoices.Sum(i => i.FinalAmountEGP - i.PaidAmountEGP);
+                if (ArabicSearchHelper.EvaluateMatch(fullName, phone, p.MedicalRecordNumber, p.NationalId, p.PassportNumber, rawQuery, out double score, out string matchType))
+                {
+                    var unpaidInvoices = await _context.Invoices
+                        .Where(i => i.PatientId == p.PatientId && i.Status != InvoiceStatus.Paid)
+                        .ToListAsync(cancellationToken);
 
-                var nextAppointment = await _context.Appointments
-                    .Where(a => a.PatientId == p.PatientId && a.AppointmentDate >= DateTime.UtcNow && a.Status != AppointmentStatus.Cancelled)
-                    .Include(a => a.Doctor).ThenInclude(d => d!.User)
-                    .OrderBy(a => a.AppointmentDate)
-                    .FirstOrDefaultAsync(cancellationToken);
+                    var totalDue = unpaidInvoices.Sum(i => i.FinalAmountEGP - i.PaidAmountEGP);
 
-                results.Add(new FastPatientSearchResult(
-                    p.PatientId,
-                    p.MedicalRecordNumber,
-                    p.User?.FullName ?? "Unknown",
-                    p.User?.PhoneNumber ?? string.Empty,
-                    p.NationalId,
-                    p.PassportNumber,
-                    p.Gender,
-                    CalculateAge(p.DateOfBirth),
-                    p.BloodType,
-                    totalDue,
-                    nextAppointment?.AppointmentDate,
-                    nextAppointment?.Doctor?.FullName ?? nextAppointment?.Doctor?.User?.FullName,
-                    p.User?.ProfileImage?.StoredFileName
-                ));
+                    var nextAppointment = await _context.Appointments
+                        .Where(a => a.PatientId == p.PatientId && a.AppointmentDate >= DateTime.UtcNow && a.Status != AppointmentStatus.Cancelled)
+                        .Include(a => a.Doctor).ThenInclude(d => d!.User)
+                        .OrderBy(a => a.AppointmentDate)
+                        .FirstOrDefaultAsync(cancellationToken);
+
+                    scoredList.Add(new FastPatientSearchResult(
+                        p.PatientId,
+                        p.MedicalRecordNumber,
+                        p.User?.FullName ?? "Unknown",
+                        p.User?.PhoneNumber ?? string.Empty,
+                        p.NationalId,
+                        p.PassportNumber,
+                        p.Gender,
+                        CalculateAge(p.DateOfBirth),
+                        p.BloodType,
+                        totalDue,
+                        nextAppointment?.AppointmentDate,
+                        nextAppointment?.Doctor?.FullName ?? nextAppointment?.Doctor?.User?.FullName,
+                        p.User?.ProfileImage?.StoredFileName,
+                        MatchScore: Math.Round(score, 2),
+                        MatchType: matchType
+                    ));
+                }
             }
 
-            return Result.Success<IReadOnlyList<FastPatientSearchResult>>(results);
+            var sortedResults = scoredList
+                .OrderByDescending(r => r.MatchScore)
+                .ThenBy(r => r.FullName)
+                .Take(25)
+                .ToList();
+
+            return Result.Success<IReadOnlyList<FastPatientSearchResult>>(sortedResults);
         }
 
         #endregion
