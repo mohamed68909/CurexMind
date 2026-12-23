@@ -396,6 +396,7 @@ claude-mem/
 
 # Internal audit reports, rules, and planning docs (local only)
 PROJECT_AUDIT/
+.github/
 BACKEND_RULES.md
 FRONTEND_RULES.md
 QA_RULES.md
