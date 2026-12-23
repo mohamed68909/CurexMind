@@ -18,21 +18,40 @@ namespace CurexMind.API
             builder.Services.AddDependansiesServices(builder.Configuration);
 
             
+            var allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "http://localhost:3000",          // Next.js App
+                "http://127.0.0.1:3000",          // Next.js App IP
+                "http://localhost:5173",          // Local React Vite
+                "http://127.0.0.1:5173",          // Local React Vite IP
+                "http://127.0.0.1:5500",          // Local Live Server
+                "http://localhost:5000",          // Local HTTP
+                "http://localhost:5252",          // Local API
+                "https://mohamed68909.github.io", // GitHub Pages
+                "https://CurexMind.netlify.app",  // Netlify
+                "https://curex-mind.vercel.app"   // Vercel Production
+            };
+
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowFrontend", policy =>
                 {
                     policy
-                        .WithOrigins(
-                            "http://localhost:3000",          // Next.js App
-                            "http://127.0.0.1:3000",          // Next.js App IP
-                            "http://localhost:5173",          // Local React Vite
-                            "http://127.0.0.1:5173",          // Local React Vite IP
-                            "http://127.0.0.1:5500",          // Local Live Server
-                            "http://localhost:5000",          // Local HTTP
-                            "http://localhost:5252",          // Local API
-                            "https://mohamed68909.github.io", // GitHub Pages
-                            "https://CurexMind.netlify.app")  // Netlify
+                        .SetIsOriginAllowed(origin =>
+                        {
+                            if (allowedOrigins.Contains(origin))
+                                return true;
+
+                            if (Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+                                uri.Scheme == Uri.UriSchemeHttps &&
+                                uri.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase) &&
+                                uri.Host.StartsWith("curex-mind", StringComparison.OrdinalIgnoreCase))
+                            {
+                                return true;
+                            }
+
+                            return false;
+                        })
                         .AllowAnyHeader()
                         .AllowAnyMethod()
                         .AllowCredentials();
