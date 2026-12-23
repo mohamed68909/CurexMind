@@ -394,5 +394,17 @@ next-env.d.ts
 # External agent memory tool
 claude-mem/
 
+# Internal audit reports, rules, and planning docs (local only)
+PROJECT_AUDIT/
+BACKEND_RULES.md
+FRONTEND_RULES.md
+QA_RULES.md
+SECURITY_RULES.md
+UI_UX_RULES.md
+DEVELOPMENT_PLAN.md
+TASKS.md
+ProjectOverview_AR.md
+
+
 
 
