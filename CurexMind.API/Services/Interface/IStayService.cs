@@ -32,5 +32,9 @@ namespace CurexMind.API.Abstractions
         Task<Result> DeleteStayAsync(
             Guid stayId,
             CancellationToken cancellationToken = default);
+
+        Task<Result> CheckoutStayAsync(
+            Guid stayId,
+            CancellationToken cancellationToken = default);
     }
 }

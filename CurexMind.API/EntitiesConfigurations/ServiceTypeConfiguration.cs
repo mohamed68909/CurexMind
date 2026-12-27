@@ -16,7 +16,7 @@ namespace CurexMind.API.EntitiesConfigurations
                 .IsRequired()
                 .HasMaxLength(100);
 
-            // Seed Data
+            // Seed Data — Medical Clinic Service Types
             builder.HasData(
                 new ServiceType
                 {
@@ -26,17 +26,27 @@ namespace CurexMind.API.EntitiesConfigurations
                 new ServiceType
                 {
                     Id = Guid.Parse("55555555-5555-5555-5555-555555555555"),
-                    Name = "Installation"
+                    Name = "Follow-up"
                 },
                 new ServiceType
                 {
                     Id = Guid.Parse("66666666-6666-6666-6666-666666666666"),
-                    Name = "Maintenance"
+                    Name = "Lab Test"
                 },
                 new ServiceType
                 {
                     Id = Guid.Parse("77777777-7777-7777-7777-777777777777"),
-                    Name = "Emergency Repair"
+                    Name = "Emergency"
+                },
+                new ServiceType
+                {
+                    Id = Guid.Parse("88888888-8888-8888-8888-888888888888"),
+                    Name = "X-Ray"
+                },
+                new ServiceType
+                {
+                    Id = Guid.Parse("99999999-9999-9999-9999-999999999999"),
+                    Name = "Surgery"
                 }
             );
         }

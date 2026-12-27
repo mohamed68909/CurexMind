@@ -1,5 +1,7 @@
 using CurexMind.API.Abstractions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace CurexMind.API.Extentions
 {
@@ -8,18 +10,26 @@ namespace CurexMind.API.Extentions
         public static ObjectResult ToProblem(this Result result)
         {
             if (result.IsSuccess)
-                throw new InvalidOperationException("cannot convert success result to problem.");
-            var problem = Results.Problem(statusCode: result.Error.StatusCode);
-            var problemDetails = problem.GetType().GetProperty(nameof(ProblemDetails))!.GetValue(problem) as ProblemDetails ??
-                 throw new InvalidOperationException("ProblemDetails is null.");
+                throw new InvalidOperationException("Cannot convert a success result to a problem response.");
 
-            problemDetails.Extensions = new Dictionary<string, object?>
-        {
+            var statusCode = result.Error.StatusCode > 0
+                ? result.Error.StatusCode
+                : StatusCodes.Status400BadRequest;
+
+            var problemDetails = new ProblemDetails
             {
-                "errors", new[]{ result.Error}
-            }
-        };
-            return new ObjectResult(problemDetails);
+                Status = statusCode,
+                Title = ReasonPhrases.GetReasonPhrase(statusCode),
+                Detail = result.Error.Message,
+                Type = $"https://httpstatuses.com/{statusCode}"
+            };
+
+            problemDetails.Extensions["errors"] = new[] { result.Error };
+
+            return new ObjectResult(problemDetails)
+            {
+                StatusCode = statusCode
+            };
         }
     }
 }

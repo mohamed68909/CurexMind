@@ -9,7 +9,7 @@ namespace CurexMind.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+    [Authorize]
     public class StayController : ControllerBase
     {
         private readonly IStayService _stayService;
@@ -21,7 +21,7 @@ namespace CurexMind.API.Controllers
 
         
         [HttpPost]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Doctor.Name},{DefaultRoles.Nurse.Name}")]
         [ProducesResponseType(typeof(StayDetailsResponse), StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateStay([FromBody] CreateStayRequest request, CancellationToken cancellationToken)
         {
@@ -33,7 +33,7 @@ namespace CurexMind.API.Controllers
 
        
         [HttpPut("{stayId:guid}")]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Doctor.Name},{DefaultRoles.Nurse.Name}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> UpdateStay(Guid stayId, [FromBody] UpdateStayRequest request, CancellationToken cancellationToken)
         {
@@ -51,16 +51,43 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? NoContent() : result.ToProblem();
         }
 
+        [HttpPut("{stayId:guid}/checkout")]
+        [HttpPut("/api/stays/{stayId:guid}/checkout")]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Doctor.Name},{DefaultRoles.Nurse.Name},{DefaultRoles.Receptionist.Name}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> CheckoutStay(Guid stayId, CancellationToken cancellationToken)
+        {
+            var result = await _stayService.CheckoutStayAsync(stayId, cancellationToken);
+            return result.IsSuccess ? NoContent() : result.ToProblem();
+        }
+
        
         [HttpGet("{stayId:guid}")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Doctor.Name},{DefaultRoles.Nurse.Name},{DefaultRoles.Patient.Name}")]
         [ProducesResponseType(typeof(StayDetailsResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetStayById(Guid stayId, CancellationToken cancellationToken)
         {
+            var isAuthorizedStaff =
+                User.IsAdmin() ||
+                User.IsInRole(DefaultRoles.Manager.Name) ||
+                User.IsInRole(DefaultRoles.Receptionist.Name) ||
+                User.IsInRole(DefaultRoles.Doctor.Name) ||
+                User.IsInRole(DefaultRoles.Nurse.Name);
+
+            Guid? callerPatientId = null;
+            if (!isAuthorizedStaff)
+            {
+                callerPatientId = User.GetPatientId();
+                if (!callerPatientId.HasValue)
+                    return Forbid();
+            }
+
             var result = await _stayService.GetStayByIdAsync(stayId, cancellationToken);
             if (!result.IsSuccess) return result.ToProblem();
 
-            if (!User.IsAdmin() && User.GetPatientId() != result.Value.Patient.PatientId)
+            if (!isAuthorizedStaff && callerPatientId != result.Value.Patient.PatientId)
                 return Forbid();
 
             return Ok(result.Value);
@@ -68,7 +95,7 @@ namespace CurexMind.API.Controllers
 
        
         [HttpGet]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Doctor.Name},{DefaultRoles.Nurse.Name}")]
         [ProducesResponseType(typeof(PagedStayResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAllStays(
             [FromQuery] string? department,

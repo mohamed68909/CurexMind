@@ -24,5 +24,8 @@ namespace CurexMind.API.Errors
 
         public static readonly Error InvalidStayType =
             new("Stay.InvalidStayType", "The specified stay type is not valid.", StatusCodes.Status400BadRequest);
+
+        public static readonly Error AlreadyCheckedOut =
+            new("Stay.AlreadyCheckedOut", "This stay has already been checked out or completed.", StatusCodes.Status409Conflict);
     }
 }

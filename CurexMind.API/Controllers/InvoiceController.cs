@@ -10,7 +10,7 @@ namespace CurexMind.API.Controllers
 {
     [Route("api/invoices")]
     [ApiController]
-    [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+    [Authorize]
     public class InvoiceController : ControllerBase
     {
         private readonly IInvoiceService _invoiceService;
@@ -22,7 +22,7 @@ namespace CurexMind.API.Controllers
 
         
         [HttpGet]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Accountant.Name}")]
         [ProducesResponseType(typeof(IEnumerable<InvoiceSummaryDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAllInvoices()
         {
@@ -39,16 +39,51 @@ namespace CurexMind.API.Controllers
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
+        [HttpGet("patient/{patientId:guid}")]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Doctor.Name},{DefaultRoles.Accountant.Name},{DefaultRoles.Patient.Name}")]
+        [ProducesResponseType(typeof(IEnumerable<InvoiceSummaryDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetPatientInvoices(Guid patientId, CancellationToken cancel)
+        {
+            var isAuthorizedStaff =
+                User.IsAdmin() ||
+                User.IsInRole(DefaultRoles.Manager.Name) ||
+                User.IsInRole(DefaultRoles.Receptionist.Name) ||
+                User.IsInRole(DefaultRoles.Doctor.Name) ||
+                User.IsInRole(DefaultRoles.Accountant.Name);
+
+            if (!isAuthorizedStaff && User.GetPatientId() != patientId)
+                return Forbid();
+
+            var result = await _invoiceService.GetInvoicesByPatientIdAsync(patientId, cancel);
+            return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+        }
+
        
         [HttpGet("{invoiceId:guid}")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Accountant.Name},{DefaultRoles.Patient.Name}")]
         [ProducesResponseType(typeof(InvoiceDetailsDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetInvoiceDetails(Guid invoiceId)
         {
+            var isAuthorizedStaff =
+                User.IsAdmin() ||
+                User.IsInRole(DefaultRoles.Manager.Name) ||
+                User.IsInRole(DefaultRoles.Receptionist.Name) ||
+                User.IsInRole(DefaultRoles.Accountant.Name);
+
+            Guid? callerPatientId = null;
+            if (!isAuthorizedStaff)
+            {
+                callerPatientId = User.GetPatientId();
+                if (!callerPatientId.HasValue)
+                    return Forbid();
+            }
+
             var result = await _invoiceService.GetInvoiceDetailsAsync(invoiceId);
             if (!result.IsSuccess) return result.ToProblem();
 
-            if (!User.IsAdmin() && User.GetPatientId() != result.Value.Patient.Id)
+            if (!isAuthorizedStaff && callerPatientId != result.Value.Patient.Id)
                 return Forbid();
 
             return Ok(result.Value);
@@ -56,7 +91,7 @@ namespace CurexMind.API.Controllers
 
        
         [HttpPost]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Accountant.Name}")]
         [ProducesResponseType(typeof(InvoiceDetailsDto), StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateInvoice([FromBody] CreateInvoiceDto request, CancellationToken cancel)
         {
@@ -69,7 +104,7 @@ namespace CurexMind.API.Controllers
 
         
         [HttpPut("{invoiceId:guid}")]
-        [Authorize(Roles = DefaultRoles.Admin.Name)]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Accountant.Name}")]
         public async Task<IActionResult> UpdateInvoice(Guid invoiceId, [FromBody] UpdateInvoiceDto request, CancellationToken cancel)
         {
             var result = await _invoiceService.UpdateInvoiceAsync(invoiceId, request, cancel);
@@ -87,12 +122,29 @@ namespace CurexMind.API.Controllers
 
     
         [HttpGet("{invoiceId:guid}/pdf")]
-        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Patient.Name}")]
+        [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name},{DefaultRoles.Accountant.Name},{DefaultRoles.Patient.Name}")]
         [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GeneratePdf(Guid invoiceId)
+        public async Task<IActionResult> GeneratePdf(Guid invoiceId, CancellationToken cancel)
         {
-            var patientId = User.IsAdmin() ? (Guid?)null : User.GetPatientId();
-            var result = await _invoiceService.GeneratePdfExportAsync(invoiceId, patientId);
+            var isAuthorizedStaff =
+                User.IsAdmin() ||
+                User.IsInRole(DefaultRoles.Manager.Name) ||
+                User.IsInRole(DefaultRoles.Receptionist.Name) ||
+                User.IsInRole(DefaultRoles.Accountant.Name);
+
+            Guid? patientId = null;
+            if (!isAuthorizedStaff)
+            {
+                patientId = User.GetPatientId();
+                if (!patientId.HasValue)
+                    return Forbid();
+            }
+
+            var result = await _invoiceService.GeneratePdfExportAsync(
+                invoiceId,
+                patientId: patientId,
+                enforceOwnership: !isAuthorizedStaff,
+                cancellationToken: cancel);
             if (!result.IsSuccess) return result.ToProblem();
 
             return File(result.Value, "application/pdf", $"Invoice_{invoiceId}.pdf");

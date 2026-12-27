@@ -141,5 +141,76 @@ namespace CurexMind.Tests.Integration
             // Assert: Manager has Staff.View permission
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
+
+        [Fact]
+        public async Task Manager_CannotCreateAdminAccount_ReturnsForbidden()
+        {
+            // Arrange
+            var managerClient = _factory.CreateManagerClient();
+            var email = $"escalate_admin_{Guid.NewGuid():N}@test.curexmind.local";
+            var request = new CreateStaffRequest(
+                FullName: "Rogue Admin",
+                Email: email,
+                UserName: email,
+                PhoneNumber: $"010{Random.Shared.Next(10000000, 99999999)}",
+                Password: "AdminPassword@123!",
+                Role: DefaultRoles.Admin.Name,
+                ClinicId: CustomWebApplicationFactory.TestClinicId
+            );
+
+            // Act
+            var response = await managerClient.PostAsJsonAsync("/api/staff", request);
+
+            // Assert: Manager -> Admin privilege escalation must be blocked with 403 Forbidden
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        [Fact]
+        public async Task Manager_CannotPromoteStaffToAdmin_OrModifyAdminAccount_ReturnsForbidden()
+        {
+            // Arrange: Create a nurse first as Admin
+            var adminClient = _factory.CreateAdminClient();
+            var nurseEmail = $"nurse_esc_{Guid.NewGuid():N}@test.curexmind.local";
+            var nursePhone = $"010{Random.Shared.Next(10000000, 99999999)}";
+            var createRes = await adminClient.PostAsJsonAsync("/api/staff", new CreateStaffRequest(
+                FullName: "Regular Nurse",
+                Email: nurseEmail,
+                UserName: nurseEmail,
+                PhoneNumber: nursePhone,
+                Password: "NursePassword@123!",
+                Role: DefaultRoles.Nurse.Name,
+                ClinicId: CustomWebApplicationFactory.TestClinicId
+            ));
+            createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+            var nurse = await createRes.Content.ReadFromJsonAsync<StaffDetailsResponse>();
+
+            var managerClient = _factory.CreateManagerClient();
+
+            // Act 1: Manager tries to promote Nurse to Admin role
+            var promoteRes = await managerClient.PutAsJsonAsync($"/api/staff/{nurse!.Id}", new UpdateStaffRequest(
+                FullName: "Promoted Nurse",
+                PhoneNumber: nursePhone,
+                Role: DefaultRoles.Admin.Name,
+                ClinicId: CustomWebApplicationFactory.TestClinicId
+            ));
+            promoteRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+            // Act 2: Manager tries to update existing Admin account
+            var updateAdminRes = await managerClient.PutAsJsonAsync($"/api/staff/{CustomWebApplicationFactory.AdminUserId}", new UpdateStaffRequest(
+                FullName: "Hijacked Admin",
+                PhoneNumber: "01099991111",
+                Role: DefaultRoles.Nurse.Name,
+                ClinicId: CustomWebApplicationFactory.TestClinicId
+            ));
+            updateAdminRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+            // Act 3: Manager tries to toggle status of Admin account
+            var toggleAdminRes = await managerClient.PatchAsync($"/api/staff/{CustomWebApplicationFactory.AdminUserId}/toggle-status", null);
+            toggleAdminRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+            // Act 4: Manager tries to delete Admin account
+            var deleteAdminRes = await managerClient.DeleteAsync($"/api/staff/{CustomWebApplicationFactory.AdminUserId}");
+            deleteAdminRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
     }
 }

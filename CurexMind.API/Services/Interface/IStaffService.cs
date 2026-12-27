@@ -16,9 +16,9 @@ namespace CurexMind.API.Services.Interface
             CancellationToken cancellationToken = default);
 
         Task<Result<StaffDetailsResponse>> GetByIdAsync(string id, CancellationToken cancellationToken = default);
-        Task<Result<StaffDetailsResponse>> CreateAsync(CreateStaffRequest request, CancellationToken cancellationToken = default);
-        Task<Result<StaffDetailsResponse>> UpdateAsync(string id, UpdateStaffRequest request, CancellationToken cancellationToken = default);
-        Task<Result<StaffDetailsResponse>> ToggleStatusAsync(string id, string currentUserId, CancellationToken cancellationToken = default);
-        Task<Result> DeleteAsync(string id, string currentUserId, CancellationToken cancellationToken = default);
+        Task<Result<StaffDetailsResponse>> CreateAsync(CreateStaffRequest request, bool callerIsAdmin = false, CancellationToken cancellationToken = default);
+        Task<Result<StaffDetailsResponse>> UpdateAsync(string id, UpdateStaffRequest request, bool callerIsAdmin = false, CancellationToken cancellationToken = default);
+        Task<Result<StaffDetailsResponse>> ToggleStatusAsync(string id, string currentUserId, bool callerIsAdmin = false, CancellationToken cancellationToken = default);
+        Task<Result> DeleteAsync(string id, string currentUserId, bool callerIsAdmin = false, CancellationToken cancellationToken = default);
     }
 }

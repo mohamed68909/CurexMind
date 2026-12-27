@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 
 public class DashboardService : IDashboardService
 {
+    private const int MaxFollowUpInvoices = 15;
     private readonly ApplicationDbContext _context;
 
     public DashboardService(ApplicationDbContext context)
@@ -55,8 +56,6 @@ public class DashboardService : IDashboardService
 
             summary.TodayAppointments = await _context.Appointments
                 .AsNoTracking()
-                .Include(a => a.Patient).ThenInclude(p => p.User)
-                .Include(a => a.Doctor)
                 .Where(a => a.AppointmentDate >= today && a.AppointmentDate < tomorrow)
                 .OrderBy(a => a.AppointmentTime)
                 .Select(a => new AppointmentDto
@@ -70,9 +69,10 @@ public class DashboardService : IDashboardService
 
             summary.InvoicesToFollowUp = await _context.Invoices
                 .AsNoTracking()
-                .Include(i => i.Patient).ThenInclude(p => p.User)
                 .Where(i => i.Status == InvoiceStatus.Due || i.Status == InvoiceStatus.Partial)
-                .OrderBy(i => i.DueDate)
+                .OrderBy(i => i.DueDate ?? i.InvoiceDate)
+                .ThenByDescending(i => i.InvoiceDate)
+                .Take(MaxFollowUpInvoices)
                 .Select(i => new InvoiceFollowUpDto
                 {
                     Patient = i.Patient != null && i.Patient.User != null ? i.Patient.User.FullName : string.Empty,
@@ -83,14 +83,9 @@ public class DashboardService : IDashboardService
 
             return Result<DashboardSummaryDto>.Success(summary);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return Result.Failure<DashboardSummaryDto>(
-                new Error(
-                    DashboardErrors.FetchFailed.Code,
-                    $"{DashboardErrors.FetchFailed.Message} Details: {ex.Message}",
-                    DashboardErrors.FetchFailed.StatusCode
-                ));
+            return Result.Failure<DashboardSummaryDto>(DashboardErrors.FetchFailed);
         }
     }
 }

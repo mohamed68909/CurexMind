@@ -3,7 +3,12 @@ namespace CurexMind.API.Contracts.Invoice.Responses
     public class InvoiceDetailsDto
     {
         public Guid InvoiceId { get; set; }
+        public string InvoiceNumber { get; set; } = string.Empty;
         public DateTime InvoiceDate { get; set; }
+        public DateTime VisitDate { get; set; }
+        public DateTime? DueDate { get; set; }
+        public Guid ServiceTypeId { get; set; }
+        public string ServiceTypeName { get; set; } = string.Empty;
         public string PaymentStatus { get; set; }
         public string PaymentMethod { get; set; }
         public string ClinicName { get; set; }

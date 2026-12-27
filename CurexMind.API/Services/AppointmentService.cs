@@ -292,6 +292,11 @@ namespace CurexMind.API.Services
             {
                 AppointmentId = appointment.Id.ToString(),
                 Status = appointment.Status.ToString(),
+                DoctorId = appointment.DoctorId,
+                ClinicId = appointment.ClinicId,
+                AppointmentType = appointment.Type.ToString(),
+                Price = appointment.Doctor?.Price ?? 0m,
+                ReferenceCode = $"APT-{appointment.Id.ToString("N")[..8].ToUpperInvariant()}",
                 PaymentStatus = appointment.PaymentStatus.ToString(),
 
                 DoctorDetails = new DoctorDetails
@@ -338,6 +343,7 @@ GetMyAppointmentsAsync(
     CancellationToken cancel)
         {
             var query = _context.Appointments
+      .AsNoTracking()
       .Where(a => a.PatientId == patientId && !a.IsDeleted)
       .Include(a => a.Doctor)
           .ThenInclude(d => d.Clinic)
@@ -374,8 +380,9 @@ GetMyAppointmentsAsync(
     Time: a.AppointmentTime.ToString(@"hh\:mm"),
     Type: a.Type,
     Status: a.Status,
-    IsPaid: a.Status == AppointmentStatus.Completed,
-    IsConfirmed: a.Status == AppointmentStatus.Confirmed
+    IsPaid: a.PaymentStatus == PaymentStatus.Success,
+    IsConfirmed: a.Status == AppointmentStatus.Confirmed,
+    DoctorId: a.DoctorId
 )).ToList();
 
 

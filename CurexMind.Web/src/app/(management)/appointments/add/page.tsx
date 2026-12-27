@@ -4,6 +4,9 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Swal from 'sweetalert2';
 import { apiClient } from '@/api/apiClient';
+import { useSettingsStore } from '@/store/settingsStore';
+import { SkeletonCard } from '@/components/ui/Skeleton';
+import { extractApiErrorMessage, getLocalDateString } from '@/utils/apiError';
 import { ArrowLeft, User, CalendarCheck, Save, Loader2, Plus } from 'lucide-react';
 
 interface Patient {
@@ -18,6 +21,7 @@ interface Doctor {
   fullName: string;
   specialization: string;
   clinicName: string;
+  clinicId?: string;
 }
 
 interface Clinic {
@@ -25,27 +29,32 @@ interface Clinic {
   name: string;
 }
 
-const CLINICS: Clinic[] = [
-  { id: '33333333-3333-3333-3333-333333333333', name: 'Main Clinic' },
-  { id: '33333333-3333-3333-3333-333333333002', name: 'Downtown Clinic' },
-  { id: '33333333-3333-3333-3333-333333333003', name: 'Uptown Clinic' },
-  { id: '33333333-3333-3333-3333-333333333004', name: 'Eastside Clinic' },
-  { id: '33333333-3333-3333-3333-333333333005', name: 'West End Clinic' },
-  { id: '33333333-3333-3333-3333-333333333006', name: 'Riverside Clinic' },
-  { id: '33333333-3333-3333-3333-333333333007', name: 'Greenfield Clinic' },
-];
+interface ListResponse<T> {
+  data?: T[];
+  items?: T[];
+}
+
+function unwrapList<T>(payload: ListResponse<T> | T[]): T[] {
+  if (Array.isArray(payload)) return payload;
+  return payload?.data ?? payload?.items ?? [];
+}
 
 function AddAppointmentContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialPatientId = searchParams.get('patientId') || '';
+  const { language } = useSettingsStore();
+  const isRtl = language === 'ar';
 
+  const [clinics, setClinics] = useState<Clinic[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [allDoctors, setAllDoctors] = useState<Doctor[]>([]);
   const [filteredDoctors, setFilteredDoctors] = useState<Doctor[]>([]);
   const [selectedClinicId, setSelectedClinicId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Enum defaults match CurexMind.API/Enums/AppointmentType.cs (First_Visit=1)
+  // and CurexMind.API/Enums/AppointmentStatus.cs (Confirmed=1, Waiting=2)
   const [form, setForm] = useState({
     patientId: initialPatientId,
     doctorId: '',
@@ -59,31 +68,31 @@ function AddAppointmentContent() {
 
   useEffect(() => {
     apiClient
-      .get('/api/Patients?page=1&pageSize=10')
-      .then((res: any) => {
-        setPatients(
-          res.data?.data ?? res.data?.items ?? (Array.isArray(res.data) ? res.data : [])
-        );
-      })
+      .get<ListResponse<Clinic> | Clinic[]>('/api/Clinics?page=1&pageSize=100')
+      .then((res) => setClinics(unwrapList(res.data)))
       .catch(() => {});
 
     apiClient
-      .get('/api/Doctors?page=1&pageSize=10')
-      .then((res: any) => {
-        setAllDoctors(
-          res.data?.data ?? res.data?.items ?? (Array.isArray(res.data) ? res.data : [])
-        );
-      })
+      .get<ListResponse<Patient> | Patient[]>('/api/Patients?page=1&pageSize=100')
+      .then((res) => setPatients(unwrapList(res.data)))
+      .catch(() => {});
+
+    apiClient
+      .get<ListResponse<Doctor> | Doctor[]>('/api/Doctors?page=1&pageSize=100')
+      .then((res) => setAllDoctors(unwrapList(res.data)))
       .catch(() => {});
   }, []);
 
   const handleClinicChange = (clinicId: string) => {
     setSelectedClinicId(clinicId);
-    const clinic = CLINICS.find((c) => c.id === clinicId);
+    const clinic = clinics.find((c) => c.id === clinicId);
     const clinicName = clinic?.name ?? '';
     setFilteredDoctors(
       allDoctors.filter(
-        (d) => d.clinicName?.trim().toLowerCase() === clinicName.trim().toLowerCase()
+        (d) =>
+          (d.clinicId && d.clinicId === clinicId) ||
+          (clinicName &&
+            d.clinicName?.trim().toLowerCase() === clinicName.trim().toLowerCase())
       )
     );
     setForm((f) => ({ ...f, doctorId: '' }));
@@ -99,68 +108,88 @@ function AddAppointmentContent() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const dateISO = form.date ? new Date(form.date).toISOString() : undefined;
+    // Send local date without UTC Z-shift so Cairo/local dates never shift back one day
+    const localDatePayload = form.date ? `${form.date}T00:00:00` : undefined;
+    const normalizedTime =
+      form.time && form.time.length === 5 ? `${form.time}:00` : form.time;
+
     const payload = {
       patientId: form.patientId,
       doctorId: form.doctorId,
       clinicId: selectedClinicId,
-      appointmentType: parseInt(form.appointmentType),
-      status: parseInt(form.status),
-      date: dateISO,
-      time: form.time,
-      durationMinutes: parseInt(form.durationMinutes),
-      notes: form.notes,
+      appointmentType: parseInt(form.appointmentType, 10),
+      status: parseInt(form.status, 10),
+      date: localDatePayload,
+      time: normalizedTime,
+      durationMinutes: parseInt(form.durationMinutes, 10),
+      notes: form.notes.trim() || undefined,
     };
 
     try {
       await apiClient.post('/api/Appointments', payload);
       await Swal.fire({
-        title: 'Success!',
-        text: 'Appointment scheduled successfully.',
+        title: isRtl ? 'تمت الجدولة بنجاح!' : 'Success!',
+        text: isRtl
+          ? 'تم تسجيل الموعد بنجاح.'
+          : 'Appointment scheduled successfully.',
         icon: 'success',
-        confirmButtonText: 'Go to List',
+        confirmButtonText: isRtl ? 'الذهاب لجدول المواعيد' : 'Go to List',
       });
       router.push('/appointments');
-    } catch (err: any) {
-      const msg =
-        err.response?.data?.errors?.[0]?.message ??
-        err.response?.data?.title ??
-        'Failed to schedule appointment.';
-      Swal.fire({ title: 'Error!', text: msg, icon: 'error' });
+    } catch (err: unknown) {
+      const msg = extractApiErrorMessage(
+        err,
+        isRtl
+          ? 'تعذر جدولة الموعد. يرجى مراجعة البيانات والمحاولة مرة أخرى.'
+          : 'Failed to schedule appointment.'
+      );
+      await Swal.fire({
+        title: isRtl ? 'خطأ' : 'Error!',
+        text: msg,
+        icon: 'error',
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-start" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 dark:text-white font-cairo">
-            Add New Appointment
+            {isRtl ? 'إضافة موعد جديد' : 'Add New Appointment'}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-cairo">
-            Complete the form below to schedule an appointment
+            {isRtl
+              ? 'أكمل البيانات التالية لجدولة موعد طبي جديد'
+              : 'Complete the form below to schedule an appointment'}
           </p>
         </div>
         <button
+          type="button"
           onClick={() => router.push('/appointments')}
-          className="flex items-center gap-2 px-4 py-2 border border-slate-200 dark:border-dark-border rounded-xl text-slate-600 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          className="h-11 flex items-center gap-2 px-4 border border-slate-200 dark:border-dark-border rounded-xl text-slate-600 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className={`h-4 w-4 ${isRtl ? 'rotate-180' : ''}`} />
+          <span>{isRtl ? 'رجوع' : 'Back'}</span>
         </button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="bg-white dark:bg-dark-surface rounded-2xl border border-slate-200 dark:border-dark-border shadow-sm overflow-hidden">
           <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-dark-border font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <User className="h-5 w-5 text-brand-600" /> Patient &amp; Doctor Info
+            <User className="h-5 w-5 text-brand-600" />
+            <span>
+              {isRtl ? 'بيانات المريض والطبيب' : 'Patient & Doctor Info'}
+            </span>
           </div>
           <div className="p-6 md:p-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Patient <span className="text-red-500">*</span>
+                  {isRtl ? 'المريض' : 'Patient'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <div className="flex gap-2">
                   <select
@@ -171,7 +200,7 @@ function AddAppointmentContent() {
                     className="flex-1 px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                   >
                     <option value="" disabled>
-                      Search and select patient
+                      {isRtl ? 'اختر المريض' : 'Search and select patient'}
                     </option>
                     {patients.map((p) => {
                       const pId = p.patientId || p.id || '';
@@ -185,8 +214,8 @@ function AddAppointmentContent() {
                   <button
                     type="button"
                     onClick={() => router.push('/patients/add')}
-                    title="Add new patient"
-                    className="w-11 border border-dashed border-brand-400 text-brand-500 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-950/20 transition-colors flex items-center justify-center text-sm"
+                    title={isRtl ? 'إضافة مريض جديد' : 'Add new patient'}
+                    className="w-11 border border-dashed border-brand-400 text-brand-500 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-950/20 transition-colors flex items-center justify-center text-sm cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -195,7 +224,8 @@ function AddAppointmentContent() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Clinic <span className="text-red-500">*</span>
+                  {isRtl ? 'العيادة' : 'Clinic'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={selectedClinicId}
@@ -203,8 +233,8 @@ function AddAppointmentContent() {
                   required
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
-                  <option value="">Select Clinic</option>
-                  {CLINICS.map((c) => (
+                  <option value="">{isRtl ? 'اختر العيادة' : 'Select Clinic'}</option>
+                  {clinics.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
@@ -214,7 +244,8 @@ function AddAppointmentContent() {
 
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Doctor <span className="text-red-500">*</span>
+                  {isRtl ? 'الطبيب' : 'Doctor'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <select
                   name="doctorId"
@@ -225,7 +256,13 @@ function AddAppointmentContent() {
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="">
-                    {selectedClinicId ? 'Select Doctor' : 'Select Clinic First'}
+                    {selectedClinicId
+                      ? isRtl
+                        ? 'اختر الطبيب'
+                        : 'Select Doctor'
+                      : isRtl
+                      ? 'اختر العيادة أولاً'
+                      : 'Select Clinic First'}
                   </option>
                   {filteredDoctors.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -240,13 +277,15 @@ function AddAppointmentContent() {
 
         <div className="bg-white dark:bg-dark-surface rounded-2xl border border-slate-200 dark:border-dark-border shadow-sm overflow-hidden">
           <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-dark-border font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <CalendarCheck className="h-5 w-5 text-brand-600" /> Appointment Details
+            <CalendarCheck className="h-5 w-5 text-brand-600" />
+            <span>{isRtl ? 'تفاصيل الموعد' : 'Appointment Details'}</span>
           </div>
           <div className="p-6 md:p-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+              {/* Matches CurexMind.API/Enums/AppointmentType.cs */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Appointment Type
+                  {isRtl ? 'نوع الموعد' : 'Appointment Type'}
                 </label>
                 <select
                   name="appointmentType"
@@ -254,15 +293,18 @@ function AddAppointmentContent() {
                   onChange={handleChange}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
-                  <option value="1">First Visit</option>
-                  <option value="2">Follow Up</option>
-                  <option value="3">Checkup</option>
+                  <option value="1">{isRtl ? 'زيارة أولى' : 'First Visit'}</option>
+                  <option value="2">{isRtl ? 'متابعة' : 'Follow Up'}</option>
+                  <option value="3">{isRtl ? 'فحص مبدئي' : 'Initial Exam'}</option>
+                  <option value="4">{isRtl ? 'استشارة' : 'Consultation'}</option>
+                  <option value="5">{isRtl ? 'طوارئ' : 'Emergency'}</option>
                 </select>
               </div>
 
+              {/* Matches CurexMind.API/Enums/AppointmentStatus.cs */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Status
+                  {isRtl ? 'الحالة' : 'Status'}
                 </label>
                 <select
                   name="status"
@@ -270,19 +312,23 @@ function AddAppointmentContent() {
                   onChange={handleChange}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
-                  <option value="1">Confirmed</option>
-                  <option value="0">Pending</option>
-                  <option value="2">Cancelled</option>
+                  <option value="1">{isRtl ? 'مؤكد' : 'Confirmed'}</option>
+                  <option value="2">{isRtl ? 'قيد الانتظار' : 'Waiting'}</option>
+                  <option value="6">{isRtl ? 'تم تسجيل الحضور' : 'Checked In'}</option>
+                  <option value="5">{isRtl ? 'مكتمل' : 'Completed'}</option>
+                  <option value="4">{isRtl ? 'ملغى' : 'Cancelled'}</option>
                 </select>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Date <span className="text-red-500">*</span>
+                  {isRtl ? 'التاريخ' : 'Date'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   name="date"
                   type="date"
+                  min={getLocalDateString()}
                   value={form.date}
                   onChange={handleChange}
                   required
@@ -292,7 +338,8 @@ function AddAppointmentContent() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Time <span className="text-red-500">*</span>
+                  {isRtl ? 'الوقت' : 'Time'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   name="time"
@@ -306,7 +353,7 @@ function AddAppointmentContent() {
 
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Duration
+                  {isRtl ? 'مدة الكشف' : 'Duration'}
                 </label>
                 <select
                   name="durationMinutes"
@@ -314,23 +361,27 @@ function AddAppointmentContent() {
                   onChange={handleChange}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
-                  <option value="15">15 Minutes</option>
-                  <option value="30">30 Minutes</option>
-                  <option value="45">45 Minutes</option>
-                  <option value="60">1 Hour</option>
+                  <option value="15">{isRtl ? '15 دقيقة' : '15 Minutes'}</option>
+                  <option value="30">{isRtl ? '30 دقيقة' : '30 Minutes'}</option>
+                  <option value="45">{isRtl ? '45 دقيقة' : '45 Minutes'}</option>
+                  <option value="60">{isRtl ? 'ساعة واحدة' : '1 Hour'}</option>
                 </select>
               </div>
 
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Notes
+                  {isRtl ? 'ملاحظات' : 'Notes'}
                 </label>
                 <textarea
                   name="notes"
                   value={form.notes}
                   onChange={handleChange}
                   rows={3}
-                  placeholder="Any additional notes about this appointment..."
+                  placeholder={
+                    isRtl
+                      ? 'أي ملاحظات إضافية حول هذا الموعد...'
+                      : 'Any additional notes about this appointment...'
+                  }
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition resize-y"
                 />
               </div>
@@ -342,22 +393,24 @@ function AddAppointmentContent() {
           <button
             type="button"
             onClick={() => router.push('/appointments')}
-            className="px-6 py-2.5 border border-slate-200 dark:border-dark-border rounded-xl text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="h-11 px-6 border border-slate-200 dark:border-dark-border rounded-xl text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Cancel
+            {isRtl ? 'إلغاء' : 'Cancel'}
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-300 text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 shadow-md"
+            className="h-11 px-6 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-300 text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 shadow-md cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{isRtl ? 'جاري الحفظ...' : 'Saving...'}</span>
               </>
             ) : (
               <>
-                <Save className="h-4 w-4" /> Save Appointment
+                <Save className="h-4 w-4" />
+                <span>{isRtl ? 'حفظ الموعد' : 'Save Appointment'}</span>
               </>
             )}
           </button>
@@ -371,8 +424,8 @@ export default function AddAppointmentPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex justify-center p-12">
-          <Loader2 className="h-8 w-8 text-brand-600 animate-spin" />
+        <div className="p-6">
+          <SkeletonCard className="min-h-[360px]" />
         </div>
       }
     >

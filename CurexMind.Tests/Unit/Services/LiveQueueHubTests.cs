@@ -1,11 +1,18 @@
+using CurexMind.API.Abstractions.Consts;
 using CurexMind.API.Contracts.DoctorWorkflow;
 using CurexMind.API.Entities;
 using CurexMind.API.Enums;
+using CurexMind.API.Hubs;
 using CurexMind.API.Services;
 using CurexMind.API.Services.Interface;
 using CurexMind.Tests.Fixtures;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using System.Reflection;
+using System.Security.Claims;
 using Xunit;
 
 namespace CurexMind.Tests.Unit.Services
@@ -130,6 +137,54 @@ namespace CurexMind.Tests.Unit.Services
             fakeNotifier.StateChanges.Should().HaveCount(2);
             fakeNotifier.StateChanges[0].EventType.Should().Be("ConsultationStarted");
             fakeNotifier.StateChanges[1].EventType.Should().Be("ConsultationCompleted");
+        }
+
+        [Fact]
+        public async Task QueueDisplayHub_RestrictsPatientRole_AndEnforcesDoctorQueueOwnership()
+        {
+            // 1. Hub-level Authorize attribute must exclude Patient role
+            var authAttr = typeof(QueueDisplayHub).GetCustomAttribute<AuthorizeAttribute>();
+            authAttr.Should().NotBeNull();
+            var allowedRoles = (authAttr!.Roles ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries);
+            allowedRoles.Should().NotContain(DefaultRoles.Patient.Name);
+            allowedRoles.Should().Contain(new[] { DefaultRoles.Admin.Name, DefaultRoles.Receptionist.Name, DefaultRoles.Doctor.Name });
+
+            // 2. Doctor joining ANOTHER doctor's queue throws HubException("Forbidden")
+            var ownDoctorId = Guid.NewGuid();
+            var otherDoctorId = Guid.NewGuid();
+
+            var mockGroups = new Mock<IGroupManager>();
+            var mockContext = new Mock<HubCallerContext>();
+            mockContext.Setup(c => c.ConnectionId).Returns("conn-1");
+            mockContext.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, "doc-user-1"),
+                new Claim(ClaimTypes.Role, DefaultRoles.Doctor.Name),
+                new Claim("doctorId", ownDoctorId.ToString())
+            }, "TestAuth")));
+
+            var hub = new QueueDisplayHub
+            {
+                Context = mockContext.Object,
+                Groups = mockGroups.Object
+            };
+
+            Func<Task> actForbidden = () => hub.JoinDoctorQueue(otherDoctorId.ToString());
+            await actForbidden.Should().ThrowAsync<HubException>().WithMessage("Forbidden");
+
+            // 3. Doctor joining OWN queue succeeds
+            await hub.JoinDoctorQueue(ownDoctorId.ToString());
+            mockGroups.Verify(g => g.AddToGroupAsync("conn-1", $"Doctor_{ownDoctorId.ToString().ToLowerInvariant()}", default), Times.Once);
+
+            // 4. Receptionist joining any doctor's queue succeeds
+            mockContext.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, "rec-user-1"),
+                new Claim(ClaimTypes.Role, DefaultRoles.Receptionist.Name)
+            }, "TestAuth")));
+
+            await hub.JoinDoctorQueue(otherDoctorId.ToString());
+            mockGroups.Verify(g => g.AddToGroupAsync("conn-1", $"Doctor_{otherDoctorId.ToString().ToLowerInvariant()}", default), Times.Once);
         }
     }
 }

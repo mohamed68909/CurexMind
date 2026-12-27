@@ -152,8 +152,13 @@ namespace CurexMind.API.Services
             ));
         }
 
-        public async Task<Result<StaffDetailsResponse>> CreateAsync(CreateStaffRequest request, CancellationToken cancellationToken = default)
+        public async Task<Result<StaffDetailsResponse>> CreateAsync(CreateStaffRequest request, bool callerIsAdmin = false, CancellationToken cancellationToken = default)
         {
+            if (!callerIsAdmin && string.Equals(request.Role, DefaultRoles.Admin.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                return Result.Failure<StaffDetailsResponse>(StaffErrors.AdminPrivilegeRequired);
+            }
+
             if (!await _roleManager.RoleExistsAsync(request.Role))
             {
                 return Result.Failure<StaffDetailsResponse>(StaffErrors.InvalidRole);
@@ -217,8 +222,13 @@ namespace CurexMind.API.Services
             ));
         }
 
-        public async Task<Result<StaffDetailsResponse>> UpdateAsync(string id, UpdateStaffRequest request, CancellationToken cancellationToken = default)
+        public async Task<Result<StaffDetailsResponse>> UpdateAsync(string id, UpdateStaffRequest request, bool callerIsAdmin = false, CancellationToken cancellationToken = default)
         {
+            if (!callerIsAdmin && string.Equals(request.Role, DefaultRoles.Admin.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                return Result.Failure<StaffDetailsResponse>(StaffErrors.AdminPrivilegeRequired);
+            }
+
             var user = await _userManager.Users
                 .Include(u => u.Clinic)
                 .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
@@ -226,6 +236,12 @@ namespace CurexMind.API.Services
             if (user == null)
             {
                 return Result.Failure<StaffDetailsResponse>(StaffErrors.NotFound);
+            }
+
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            if (!callerIsAdmin && currentRoles.Contains(DefaultRoles.Admin.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                return Result.Failure<StaffDetailsResponse>(StaffErrors.AdminPrivilegeRequired);
             }
 
             if (!await _roleManager.RoleExistsAsync(request.Role))
@@ -257,7 +273,6 @@ namespace CurexMind.API.Services
 
             await _userManager.UpdateAsync(user);
 
-            var currentRoles = await _userManager.GetRolesAsync(user);
             if (!currentRoles.Contains(request.Role, StringComparer.OrdinalIgnoreCase))
             {
                 await _userManager.RemoveFromRolesAsync(user, currentRoles);
@@ -282,7 +297,7 @@ namespace CurexMind.API.Services
             ));
         }
 
-        public async Task<Result<StaffDetailsResponse>> ToggleStatusAsync(string id, string currentUserId, CancellationToken cancellationToken = default)
+        public async Task<Result<StaffDetailsResponse>> ToggleStatusAsync(string id, string currentUserId, bool callerIsAdmin = false, CancellationToken cancellationToken = default)
         {
             if (string.Equals(id, currentUserId, StringComparison.OrdinalIgnoreCase))
             {
@@ -298,12 +313,17 @@ namespace CurexMind.API.Services
                 return Result.Failure<StaffDetailsResponse>(StaffErrors.NotFound);
             }
 
+            var roles = await _userManager.GetRolesAsync(user);
+            if (!callerIsAdmin && roles.Contains(DefaultRoles.Admin.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                return Result.Failure<StaffDetailsResponse>(StaffErrors.AdminPrivilegeRequired);
+            }
+
             user.IsDisabled = !user.IsDisabled;
             await _userManager.UpdateAsync(user);
 
             _logger.LogInformation("Toggled status for staff user {StaffId} to IsDisabled={IsDisabled}", user.Id, user.IsDisabled);
 
-            var roles = await _userManager.GetRolesAsync(user);
             var primaryRole = roles.FirstOrDefault() ?? "Staff";
             var permissions = Permissions.GetPermissionsForRoles(roles);
 
@@ -321,7 +341,7 @@ namespace CurexMind.API.Services
             ));
         }
 
-        public async Task<Result> DeleteAsync(string id, string currentUserId, CancellationToken cancellationToken = default)
+        public async Task<Result> DeleteAsync(string id, string currentUserId, bool callerIsAdmin = false, CancellationToken cancellationToken = default)
         {
             if (string.Equals(id, currentUserId, StringComparison.OrdinalIgnoreCase))
             {
@@ -332,6 +352,12 @@ namespace CurexMind.API.Services
             if (user == null)
             {
                 return Result.Failure(StaffErrors.NotFound);
+            }
+
+            var targetRoles = await _userManager.GetRolesAsync(user);
+            if (!callerIsAdmin && targetRoles.Contains(DefaultRoles.Admin.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                return Result.Failure(StaffErrors.AdminPrivilegeRequired);
             }
 
             // Soft-deactivate staff member

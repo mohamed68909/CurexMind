@@ -66,7 +66,13 @@ namespace CurexMind.API.Services
             await _context.Invoices.AddAsync(invoice, cancel);
             await _context.SaveChangesAsync(cancel);
 
-            return Result.Success(ConvertToDetailsDto(invoice, patient, doctor));
+            var serviceTypeName = await _context.ServiceTypes
+                .AsNoTracking()
+                .Where(s => s.Id == invoice.ServiceTypeId)
+                .Select(s => s.Name)
+                .FirstOrDefaultAsync(cancel);
+
+            return Result.Success(ConvertToDetailsDto(invoice, patient, doctor, serviceTypeName));
         }
 
         // UPDATE INVOICE
@@ -76,6 +82,7 @@ namespace CurexMind.API.Services
                 .Include(i => i.Patient).ThenInclude(p => p.User)
                 .Include(i => i.Doctor).ThenInclude(d => d.Clinic)
                 .Include(i => i.Doctor).ThenInclude(d => d.User)
+                .Include(i => i.ServiceType)
                 .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancel);
 
             if (invoice == null)
@@ -100,6 +107,25 @@ namespace CurexMind.API.Services
                 invoice.DoctorId = request.DoctorId;
             }
 
+            string? updatedServiceTypeName = invoice.ServiceType?.Name;
+            if (request.ServiceDetails != null)
+            {
+                if (request.ServiceDetails.ServiceTypeId != Guid.Empty)
+                {
+                    invoice.ServiceTypeId = request.ServiceDetails.ServiceTypeId;
+                    updatedServiceTypeName = await _context.ServiceTypes
+                        .AsNoTracking()
+                        .Where(s => s.Id == invoice.ServiceTypeId)
+                        .Select(s => s.Name)
+                        .FirstOrDefaultAsync(cancel);
+                }
+
+                if (request.ServiceDetails.VisitDate != default)
+                {
+                    invoice.VisitDate = request.ServiceDetails.VisitDate;
+                }
+            }
+
             if (request.AmountDetails != null)
             {
                 if (request.AmountDetails.TotalAmountEGP < 0 || request.AmountDetails.FinalAmountEGP < 0)
@@ -120,10 +146,15 @@ namespace CurexMind.API.Services
                 invoice.PaidAmountEGP = request.PaymentInformation.AmountPaidEGP;
             }
 
+            if (request.Notes != null)
+            {
+                invoice.Notes = request.Notes;
+            }
+
             _context.Invoices.Update(invoice);
             await _context.SaveChangesAsync(cancel);
 
-            return Result.Success(ConvertToDetailsDto(invoice, invoice.Patient, invoice.Doctor));
+            return Result.Success(ConvertToDetailsDto(invoice, invoice.Patient, invoice.Doctor, updatedServiceTypeName));
         }
 
         // DELETE INVOICE
@@ -146,43 +177,79 @@ namespace CurexMind.API.Services
         public async Task<Result<IEnumerable<InvoiceSummaryDto>>> GetAllInvoicesAsync(CancellationToken cancel = default)
         {
             var invoices = await _context.Invoices
+                .AsNoTracking()
                 .Where(i => !i.IsDeleted)
-                .Include(i => i.Patient).ThenInclude(p => p.User)
-                .Include(i => i.Doctor).ThenInclude(d => d.User)
-                .Include(i => i.ServiceType)
+                .OrderByDescending(i => i.InvoiceDate)
+                .Select(i => new InvoiceSummaryDto
+                {
+                    InvoiceId = i.Id,
+                    InvoiceNumber = i.InvoiceNumber,
+                    InvoiceDate = i.InvoiceDate,
+
+                    PatientName = i.Patient != null && i.Patient.User != null ? i.Patient.User.FullName : string.Empty,
+                    DoctorName = i.Doctor != null && i.Doctor.User != null ? i.Doctor.User.FullName : string.Empty,
+
+                    ServiceType = i.ServiceType != null ? i.ServiceType.Name : "Consultation",
+
+                    TotalAmount = i.TotalAmountEGP,
+                    DiscountApplied = i.DiscountEGP,
+                    NetTotal = i.FinalAmountEGP,
+
+                    PaymentMethod = i.PaymentMethod,
+                    PaymentStatus = i.Status.ToString()
+                })
                 .ToListAsync(cancel);
 
-            if (!invoices.Any())
-                return Result.Success(Enumerable.Empty<InvoiceSummaryDto>());
+            return Result.Success<IEnumerable<InvoiceSummaryDto>>(invoices);
+        }
 
-            var list = invoices.Select(i => new InvoiceSummaryDto
-            {
-                InvoiceId = i.Id,
-                InvoiceNumber = i.InvoiceNumber,
-                InvoiceDate = i.InvoiceDate,
+        public async Task<Result<IEnumerable<InvoiceSummaryDto>>> GetInvoicesByPatientIdAsync(Guid patientId, CancellationToken cancel = default)
+        {
+            var patientExists = await _context.Patients
+                .AsNoTracking()
+                .AnyAsync(p => p.PatientId == patientId, cancel);
 
-                PatientName = i.Patient?.User?.FullName ?? string.Empty,
-                DoctorName = i.Doctor?.User?.FullName ?? string.Empty,
+            if (!patientExists)
+                return Result.Failure<IEnumerable<InvoiceSummaryDto>>(PatientErrors.NotFound);
 
-                ServiceType = i.ServiceType?.Name ?? "General Consultation",
+            var invoices = await _context.Invoices
+                .AsNoTracking()
+                .Where(i => i.PatientId == patientId && !i.IsDeleted)
+                .OrderByDescending(i => i.InvoiceDate)
+                .Select(i => new InvoiceSummaryDto
+                {
+                    InvoiceId = i.Id,
+                    InvoiceNumber = i.InvoiceNumber,
+                    InvoiceDate = i.InvoiceDate,
 
-                TotalAmount = i.TotalAmountEGP,
-                DiscountApplied = i.DiscountEGP,
-                NetTotal = i.FinalAmountEGP,
+                    PatientName = i.Patient != null && i.Patient.User != null ? i.Patient.User.FullName : string.Empty,
+                    DoctorName = i.Doctor != null && i.Doctor.User != null ? i.Doctor.User.FullName : string.Empty,
 
-                PaymentMethod = i.PaymentMethod,
-                PaymentStatus = i.Status.ToString()
-            });
+                    ServiceType = i.ServiceType != null ? i.ServiceType.Name : "Consultation",
 
-            return Result.Success(list);
+                    TotalAmount = i.TotalAmountEGP,
+                    DiscountApplied = i.DiscountEGP,
+                    NetTotal = i.FinalAmountEGP,
+
+                    PaymentMethod = i.PaymentMethod,
+                    PaymentStatus = i.Status.ToString()
+                })
+                .ToListAsync(cancel);
+
+            return Result.Success<IEnumerable<InvoiceSummaryDto>>(invoices);
         }
 
 
 
         // GENERATE PDF
-        public async Task<Result<byte[]>> GeneratePdfExportAsync(Guid invoiceId, Guid? patientId = null, CancellationToken cancel = default)
+        public async Task<Result<byte[]>> GeneratePdfExportAsync(
+            Guid invoiceId,
+            Guid? patientId = null,
+            bool enforceOwnership = true,
+            CancellationToken cancel = default)
         {
             var invoice = await _context.Invoices
+                .AsNoTracking()
                 .Include(i => i.Patient).ThenInclude(p => p.User)
                 .Include(i => i.Doctor).ThenInclude(d => d.Clinic)
                 .Include(i => i.Doctor).ThenInclude(d => d.User)
@@ -192,10 +259,11 @@ namespace CurexMind.API.Services
             if (invoice == null)
                 return Result.Failure<byte[]>(InvoiceErrors.NotFound);
 
-            if (patientId.HasValue && invoice.PatientId != patientId.Value)
+            // Fail-closed ownership verification: never bypass when enforceOwnership is true and patientId is missing
+            if (enforceOwnership && (!patientId.HasValue || invoice.PatientId != patientId.Value))
                 return Result.Failure<byte[]>(UserErrors.AccessDenied);
 
-            QuestPDF.Settings.License = LicenseType.Community;
+            QuestPDF.Settings.License ??= LicenseType.Community;
 
             var patientName = invoice.Patient?.User?.FullName ?? "Unknown";
             var doctorName = invoice.Doctor?.User?.FullName ?? "Unknown";
@@ -287,18 +355,32 @@ namespace CurexMind.API.Services
         }
 
         // Helper method
-        private InvoiceDetailsDto ConvertToDetailsDto(Invoice invoice, Patient patient, Doctor doctor)
+        private InvoiceDetailsDto ConvertToDetailsDto(Invoice invoice, Patient patient, Doctor doctor, string? serviceTypeName = null)
         {
+            var resolvedServiceTypeName = serviceTypeName ?? invoice.ServiceType?.Name ?? "Consultation";
             return new InvoiceDetailsDto
             {
                 InvoiceId = invoice.Id,
+                InvoiceNumber = invoice.InvoiceNumber,
                 InvoiceDate = invoice.InvoiceDate,
+                VisitDate = invoice.VisitDate,
+                DueDate = invoice.DueDate,
+                ServiceTypeId = invoice.ServiceTypeId,
+                ServiceTypeName = resolvedServiceTypeName,
                 PaymentStatus = invoice.Status.ToString(),
+                PaymentMethod = invoice.PaymentMethod,
                 ClinicName = doctor.Clinic?.Name ?? string.Empty,
                 Patient = new PatientResponseDto { Id = patient.PatientId, Name = patient.User?.FullName ?? string.Empty },
                 Doctor = new DoctorResponseDto { Id = doctor.Id, Name = doctor.User?.FullName ?? string.Empty },
+                Service = new ServiceResponseDto
+                {
+                    Type = resolvedServiceTypeName,
+                    VisitDate = invoice.VisitDate,
+                    VisitTime = invoice.VisitTime.ToString("HH:mm")
+                },
                 AmountBreakdown = new AmountBreakdownDto
                 {
+                    ServiceDescription = resolvedServiceTypeName,
                     ServiceCharge = invoice.TotalAmountEGP,
                     Discount = invoice.DiscountEGP,
                     Total = invoice.FinalAmountEGP,
@@ -312,20 +394,24 @@ namespace CurexMind.API.Services
         public async Task<Result<InvoiceDetailsDto>> GetInvoiceDetailsAsync(Guid invoiceId, CancellationToken cancellationToken = default)
         {
             var invoice = await _context.Invoices
+                .AsNoTracking()
                 .Include(i => i.Patient).ThenInclude(p => p.User)
                 .Include(i => i.Doctor).ThenInclude(d => d.Clinic)
                 .Include(i => i.Doctor).ThenInclude(d => d.User)
+                .Include(i => i.ServiceType)
                 .FirstOrDefaultAsync(i => i.Id == invoiceId && !i.IsDeleted, cancellationToken);
 
             if (invoice == null)
                 return Result.Failure<InvoiceDetailsDto>(InvoiceErrors.NotFound);
 
-            return Result.Success(ConvertToDetailsDto(invoice, invoice.Patient, invoice.Doctor));
+            return Result.Success(ConvertToDetailsDto(invoice, invoice.Patient, invoice.Doctor, invoice.ServiceType?.Name));
         }
 
         public async Task<Result<IEnumerable<ServiceTypeDto>>> GetServiceTypesAsync(CancellationToken cancellationToken = default)
         {
             var serviceTypes = await _context.ServiceTypes
+                .AsNoTracking()
+                .OrderBy(s => s.Name)
                 .Select(s => new ServiceTypeDto { Id = s.Id, Name = s.Name })
                 .ToListAsync(cancellationToken);
 

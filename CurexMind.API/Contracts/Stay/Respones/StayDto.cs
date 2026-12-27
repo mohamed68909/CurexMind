@@ -19,6 +19,8 @@ namespace CurexMind.API.Contracts.Stay.Responses
     public class StayInfoDto
     {
         public string Department { get; set; } = string.Empty;
+        public string RoomNumber { get; set; } = string.Empty;
+        public string BedNumber { get; set; } = string.Empty;
         public string RoomBed { get; set; } = string.Empty;
         public string StayType { get; set; } = string.Empty;
 

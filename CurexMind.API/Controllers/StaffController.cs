@@ -65,7 +65,7 @@ namespace CurexMind.API.Controllers
                 return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
             }
 
-            var result = await _staffService.CreateAsync(request, cancellationToken);
+            var result = await _staffService.CreateAsync(request, User.IsAdmin(), cancellationToken);
             return result.IsSuccess
                 ? CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value)
                 : result.ToProblem();
@@ -88,7 +88,7 @@ namespace CurexMind.API.Controllers
                 return ValidationProblem(new ValidationProblemDetails(validation.ToDictionary()));
             }
 
-            var result = await _staffService.UpdateAsync(id, request, cancellationToken);
+            var result = await _staffService.UpdateAsync(id, request, User.IsAdmin(), cancellationToken);
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
@@ -101,7 +101,7 @@ namespace CurexMind.API.Controllers
         public async Task<IActionResult> ToggleStatus(string id, CancellationToken cancellationToken = default)
         {
             var currentUserId = User.GetUserId() ?? string.Empty;
-            var result = await _staffService.ToggleStatusAsync(id, currentUserId, cancellationToken);
+            var result = await _staffService.ToggleStatusAsync(id, currentUserId, User.IsAdmin(), cancellationToken);
             return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
         }
 
@@ -114,7 +114,7 @@ namespace CurexMind.API.Controllers
         public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken = default)
         {
             var currentUserId = User.GetUserId() ?? string.Empty;
-            var result = await _staffService.DeleteAsync(id, currentUserId, cancellationToken);
+            var result = await _staffService.DeleteAsync(id, currentUserId, User.IsAdmin(), cancellationToken);
             return result.IsSuccess ? NoContent() : result.ToProblem();
         }
     }

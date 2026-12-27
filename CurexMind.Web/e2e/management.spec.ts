@@ -23,7 +23,7 @@ test.describe('Management Dashboard & Operations', () => {
 
   test('dashboard renders KPI metrics and navigation links', async ({ page }) => {
     await page.goto('/dashboard');
-    await expect(page.locator('text=لوحة التحكم')).first().toBeVisible();
+    await expect(page.locator('text=لوحة التحكم').first()).toBeVisible();
     await expect(page.getByRole('link', { name: /سجل المرضى/i }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: /جدول المواعيد/i }).first()).toBeVisible();
   });

@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
+using QuestPDF.Infrastructure;
 using System.Text.Json;
 
 namespace CurexMind.API
@@ -12,10 +14,12 @@ namespace CurexMind.API
     {
         public static void Main(string[] args)
         {
+            QuestPDF.Settings.License = LicenseType.Community;
+
             var builder = WebApplication.CreateBuilder(args);
 
-            
             builder.Services.AddDependansiesServices(builder.Configuration);
+            builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 
             
             var allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -107,6 +111,8 @@ namespace CurexMind.API
             {
                 ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
             });
+
+            app.UseResponseCompression();
 
             // Security headers
             app.Use(async (context, next) =>

@@ -223,5 +223,52 @@ namespace CurexMind.Tests.Unit.Services
             result.IsSuccess.Should().BeFalse();
             result.Error.Code.Should().Be(UserErrors.AccessDenied.Code);
         }
+
+        [Fact]
+        public async Task GeneratePdfExportAsync_WhenEnforceOwnershipTrueAndPatientIdNull_FailsClosedWithAccessDenied()
+        {
+            // Arrange
+            using var db = TestDbContextFactory.CreateInMemoryDbContext();
+            var clinic = new Clinic { Id = Guid.NewGuid(), Name = "Clinic B", Description = "Desc", Location = "Loc" };
+            var user = new ApplicationUser { Id = Guid.NewGuid().ToString(), FullName = "Patient A" };
+            var patient = new Patient { PatientId = Guid.NewGuid(), UserId = user.Id, User = user, NationalId = "12345678901234", Address = "A1" };
+            var doctorUser = new ApplicationUser { Id = Guid.NewGuid().ToString(), FullName = "Dr. Doc" };
+            var doctor = new Doctor { Id = Guid.NewGuid(), UserId = doctorUser.Id, User = doctorUser, ClinicId = clinic.Id, Clinic = clinic, FullName = "Dr. Doc", Specialization = "GP" };
+            var serviceType = new ServiceType { Id = Guid.NewGuid(), Name = "Consultation" };
+
+            var invoice = new Invoice
+            {
+                Id = Guid.NewGuid(),
+                InvoiceNumber = "INV-FAILCLOSED-001",
+                PatientId = patient.PatientId,
+                Patient = patient,
+                DoctorId = doctor.Id,
+                Doctor = doctor,
+                ServiceTypeId = serviceType.Id,
+                ServiceType = serviceType,
+                TotalAmountEGP = 150,
+                FinalAmountEGP = 150,
+                PaymentMethod = "Cash",
+                Status = InvoiceStatus.Paid,
+                IsDeleted = false
+            };
+
+            db.Clinics.Add(clinic);
+            db.Users.AddRange(user, doctorUser);
+            db.Patients.Add(patient);
+            db.Doctors.Add(doctor);
+            db.ServiceTypes.Add(serviceType);
+            db.Invoices.Add(invoice);
+            await db.SaveChangesAsync();
+
+            var service = new InvoiceService(db);
+
+            // Act: Calling with enforceOwnership=true (default) and patientId=null MUST fail closed
+            var result = await service.GeneratePdfExportAsync(invoice.Id, patientId: null, enforceOwnership: true);
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Code.Should().Be(UserErrors.AccessDenied.Code);
+        }
     }
 }

@@ -97,6 +97,8 @@ namespace CurexMind.API.Services
                         Stay = new StayInfoDto
                         {
                             Department = stay.Department,
+                            RoomNumber = stay.RoomNumber,
+                            BedNumber = stay.BedNumber,
                             RoomBed = $"{stay.RoomNumber}/{stay.BedNumber}",
                             StayType = stay.StayType.ToString(),
                             StartDate = stay.StartDate,
@@ -164,9 +166,42 @@ namespace CurexMind.API.Services
             }
         }
 
+        public async Task<Result> CheckoutStayAsync(Guid stayId, CancellationToken cancellationToken = default)
+        {
+            var stay = await _context.Stays
+                .Include(s => s.Bed)
+                .FirstOrDefaultAsync(s => s.Id == stayId, cancellationToken);
+
+            if (stay == null)
+                return Result.Failure(StayErrors.NotFound);
+
+            if (stay.Status == StayStatus.Completed || stay.Status == StayStatus.Ended)
+                return Result.Failure(StayErrors.AlreadyCheckedOut);
+
+            stay.Status = StayStatus.Completed;
+            stay.EndDate = DateTime.UtcNow;
+
+            if (stay.Bed != null)
+            {
+                stay.Bed.Status = BedStatus.Dirty;
+            }
+
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+                return Result.Success();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking out stay {StayId}", stayId);
+                return Result.Failure(StayErrors.UpdateFailed);
+            }
+        }
+
         public async Task<Result<StayDetailsResponse>> GetStayByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             var stay = await _context.Stays
+                .AsNoTracking()
                 .Include(s => s.Patient)
                 .ThenInclude(p => p.User)
                 .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
@@ -187,6 +222,8 @@ namespace CurexMind.API.Services
                 Stay = new StayInfoDto
                 {
                     Department = stay.Department,
+                    RoomNumber = stay.RoomNumber,
+                    BedNumber = stay.BedNumber,
                     RoomBed = $"{stay.RoomNumber}/{stay.BedNumber}",
                     StayType = stay.StayType.ToString(),
                     StartDate = stay.StartDate,
@@ -203,7 +240,7 @@ namespace CurexMind.API.Services
         {
             pageSize = Math.Min(pageSize, 100);
 
-            IQueryable<Stay> query = _context.Stays.Include(s => s.Patient).ThenInclude(p => p!.User);
+            IQueryable<Stay> query = _context.Stays.AsNoTracking().Include(s => s.Patient).ThenInclude(p => p!.User);
 
             if (!string.IsNullOrWhiteSpace(department))
                 query = query.Where(s => s.Department.ToLower().Contains(department.ToLower()));

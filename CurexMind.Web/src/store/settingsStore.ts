@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { translations, type Language } from '../i18n/translations';
 
+type TranslationDictionary = Record<string, Record<string, string>>;
+
 interface SettingsState {
   theme: 'light' | 'dark';
   language: Language;
@@ -63,12 +65,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const [category, key] = keyPath.split('.');
     const lang = get().language;
 
-    const dict = translations[lang] as any;
+    const dict: TranslationDictionary = translations[lang];
     if (dict && dict[category] && dict[category][key] !== undefined) {
       return dict[category][key];
     }
 
-    const enDict = translations.en as any;
+    const enDict: TranslationDictionary = translations.en;
     if (enDict && enDict[category] && enDict[category][key] !== undefined) {
       return enDict[category][key];
     }

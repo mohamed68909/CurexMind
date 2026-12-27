@@ -192,6 +192,7 @@ namespace CurexMind.API.Controllers
 
         [HttpPost("patients/{patientId:guid}/screen-medications")]
         [Authorize]
+        [HasPermission(Permissions.Emr.CdssEvaluate)]
         [ProducesResponseType(typeof(RealTimeMedicationScreeningResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> ScreenMedications(Guid patientId, [FromBody] ScreenCandidateMedicationsRequest request, CancellationToken cancellationToken)
         {

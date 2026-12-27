@@ -205,19 +205,45 @@ namespace CurexMind.API.Services
             if (p == null)
                 return Result.Failure<PatientResponseDto?>(PatientErrors.NotFound);
 
+            var trimmedEmail = request.Email.Trim();
+            var trimmedPhone = request.PhoneNumber.Trim();
+            var trimmedUserName = request.UserName?.Trim();
+            var oldEmail = p.User?.Email;
+            var emailChanged = p.User != null && !string.Equals(oldEmail, trimmedEmail, StringComparison.OrdinalIgnoreCase);
+
+            string? targetUserName = null;
             if (p.User != null)
             {
-                if (p.User.PhoneNumber != request.PhoneNumber &&
-                    await _userManager.Users.AnyAsync(u => u.PhoneNumber == request.PhoneNumber))
+                if (!string.IsNullOrWhiteSpace(trimmedUserName))
+                {
+                    targetUserName = trimmedUserName;
+                }
+                else if (emailChanged && string.Equals(p.User.UserName, oldEmail, StringComparison.OrdinalIgnoreCase))
+                {
+                    targetUserName = trimmedEmail;
+                }
+            }
+            var userNameChanged = p.User != null &&
+                !string.IsNullOrWhiteSpace(targetUserName) &&
+                !string.Equals(p.User.UserName, targetUserName, StringComparison.OrdinalIgnoreCase);
+
+            // Validate uniqueness BEFORE mutating Identity (SetEmailAsync/SetUserNameAsync persist immediately)
+            if (p.User != null)
+            {
+                if (p.User.PhoneNumber != trimmedPhone &&
+                    await _userManager.Users.AnyAsync(u => u.Id != p.User.Id && u.PhoneNumber == trimmedPhone))
                     return Result.Failure<PatientResponseDto?>(UserErrors.DuplicatePhoneNumber);
 
-                if (p.User.Email != request.Email &&
-                    await _userManager.FindByEmailAsync(request.Email) != null)
+                if (emailChanged &&
+                    await _userManager.FindByEmailAsync(trimmedEmail) is { } existingByEmail &&
+                    existingByEmail.Id != p.User.Id)
                     return Result.Failure<PatientResponseDto?>(UserErrors.DuplicatedEmail);
 
-                p.User.FullName = request.FullName.Trim();
-                p.User.Email = request.Email.Trim();
-                p.User.PhoneNumber = request.PhoneNumber.Trim();
+                if (userNameChanged &&
+                    await _userManager.FindByNameAsync(targetUserName!) is { } existingByName &&
+                    existingByName.Id != p.User.Id)
+                    return Result.Failure<PatientResponseDto?>(
+                        new Error("User.DuplicateUserName", "This username is already taken.", StatusCodes.Status409Conflict));
             }
 
             if (!string.IsNullOrEmpty(request.NationalId) &&
@@ -229,6 +255,36 @@ namespace CurexMind.API.Services
                 p.PassportNumber != request.PassportNumber &&
                 await _context.Patients.AnyAsync(x => x.PatientId != id && x.PassportNumber == request.PassportNumber))
                 return Result.Failure<PatientResponseDto?>(PatientMedicalErrors.DuplicatePassportNumber);
+
+            if (p.User != null)
+            {
+                if (emailChanged)
+                {
+                    var wasEmailConfirmed = p.User.EmailConfirmed;
+                    var setEmailResult = await _userManager.SetEmailAsync(p.User, trimmedEmail);
+                    if (!setEmailResult.Succeeded)
+                    {
+                        var err = setEmailResult.Errors.FirstOrDefault()?.Description;
+                        return Result.Failure<PatientResponseDto?>(
+                            new Error("User.EmailUpdateFailed", err ?? "Failed to update email.", StatusCodes.Status400BadRequest));
+                    }
+                    p.User.EmailConfirmed = wasEmailConfirmed;
+                }
+
+                if (userNameChanged)
+                {
+                    var setUserNameResult = await _userManager.SetUserNameAsync(p.User, targetUserName!);
+                    if (!setUserNameResult.Succeeded)
+                    {
+                        var err = setUserNameResult.Errors.FirstOrDefault()?.Description;
+                        return Result.Failure<PatientResponseDto?>(
+                            new Error("User.UserNameUpdateFailed", err ?? "Failed to update username.", StatusCodes.Status400BadRequest));
+                    }
+                }
+
+                p.User.FullName = request.FullName.Trim();
+                p.User.PhoneNumber = trimmedPhone;
+            }
 
             p.Gender = request.Gender;
             p.BloodType = request.BloodType;

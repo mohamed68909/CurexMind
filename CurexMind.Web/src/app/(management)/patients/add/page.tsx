@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Swal from 'sweetalert2';
 import { apiClient } from '@/api/apiClient';
+import { useSettingsStore } from '@/store/settingsStore';
+import { extractApiErrorMessage } from '@/utils/apiError';
 import { ArrowLeft, User, CalendarCheck, Save, Loader2, Pen } from 'lucide-react';
 
 interface Clinic {
@@ -18,8 +20,28 @@ interface Doctor {
   clinicName: string;
 }
 
+interface ListResponse<T> {
+  data?: T[];
+  items?: T[];
+}
+
+function unwrapList<T>(payload: ListResponse<T> | T[]): T[] {
+  if (Array.isArray(payload)) return payload;
+  return payload?.data ?? payload?.items ?? [];
+}
+
+function generateAsciiUserName(fullName: string, email: string): string {
+  const nameAscii = fullName.replace(/[^a-zA-Z0-9]/g, '');
+  const emailLocal = (email.split('@')[0] ?? '').replace(/[^a-zA-Z0-9._-]/g, '');
+  const base = (nameAscii || emailLocal || 'patient').slice(0, 20).toLowerCase();
+  const suffix = `${Date.now().toString(36).slice(-4)}${Math.floor(100 + Math.random() * 900)}`;
+  return `${base}_${suffix}`;
+}
+
 export default function AddPatientPage() {
   const router = useRouter();
+  const { language } = useSettingsStore();
+  const isRtl = language === 'ar';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -34,7 +56,7 @@ export default function AddPatientPage() {
   const [form, setForm] = useState({
     FullName: '',
     Gender: '',
-    SocialStatus: '',
+    SocialStatus: '1',
     DateOfBirth: '',
     PhoneNumber: '',
     Email: '',
@@ -49,21 +71,13 @@ export default function AddPatientPage() {
 
   useEffect(() => {
     apiClient
-      .get('/api/Clinics?page=1&pageSize=100')
-      .then((res: any) => {
-        const data =
-          res.data?.data ?? res.data?.items ?? (Array.isArray(res.data) ? res.data : []);
-        setClinics(data);
-      })
+      .get<ListResponse<Clinic> | Clinic[]>('/api/Clinics?page=1&pageSize=100')
+      .then((res) => setClinics(unwrapList(res.data)))
       .catch(() => {});
 
     apiClient
-      .get('/api/Doctors?page=1&pageSize=100')
-      .then((res: any) => {
-        const data =
-          res.data?.data ?? res.data?.items ?? (Array.isArray(res.data) ? res.data : []);
-        setAllDoctors(data);
-      })
+      .get<ListResponse<Doctor> | Doctor[]>('/api/Doctors?page=1&pageSize=100')
+      .then((res) => setAllDoctors(unwrapList(res.data)))
       .catch(() => {});
   }, []);
 
@@ -73,7 +87,9 @@ export default function AddPatientPage() {
     const clinicName = clinic?.name ?? '';
     setFilteredDoctors(
       allDoctors.filter(
-        (d) => !clinicName || d.clinicName?.trim().toLowerCase() === clinicName.trim().toLowerCase()
+        (d) =>
+          !clinicName ||
+          d.clinicName?.trim().toLowerCase() === clinicName.trim().toLowerCase()
       )
     );
     setForm((f) => ({ ...f, DoctorId: '' }));
@@ -84,7 +100,11 @@ export default function AddPatientPage() {
     if (file) {
       setImageFile(file);
       const reader = new FileReader();
-      reader.onload = (ev) => setImagePreview(ev.target?.result as string);
+      reader.onload = (ev) => {
+        if (typeof ev.target?.result === 'string') {
+          setImagePreview(ev.target.result);
+        }
+      };
       reader.readAsDataURL(file);
     }
   };
@@ -100,76 +120,92 @@ export default function AddPatientPage() {
     setIsSubmitting(true);
 
     const formData = new FormData();
-    formData.append('FullName', form.FullName);
+    formData.append('FullName', form.FullName.trim());
+    formData.append('UserName', generateAsciiUserName(form.FullName, form.Email));
     formData.append('Gender', form.Gender);
-    if (form.SocialStatus) formData.append('SocialStatus', form.SocialStatus);
-    formData.append('DateOfBirth', new Date(form.DateOfBirth).toISOString());
-    formData.append('PhoneNumber', form.PhoneNumber);
-    formData.append('Email', form.Email);
-    if (form.NationalId) formData.append('NationalId', form.NationalId);
-    if (form.Address) formData.append('Address', form.Address);
-    if (form.Notes) formData.append('Notes', form.Notes);
-    formData.append(
-      'UserName',
-      form.FullName.replace(/\s+/g, '') + Math.floor(Math.random() * 1000)
-    );
-    if (form.DoctorId) formData.append('InitialBooking.DoctorId', form.DoctorId);
-    if (selectedClinicId) formData.append('InitialBooking.ClinicId', selectedClinicId);
-    formData.append('InitialBooking.AppointmentType', form.AppointmentType);
-    if (form.AppointmentDate)
-      formData.append(
-        'InitialBooking.AppointmentDate',
-        new Date(form.AppointmentDate).toISOString()
-      );
-    if (form.BookingNotes) formData.append('InitialBooking.Notes', form.BookingNotes);
-    if (imageFile) formData.append('ProfileImageUrl', imageFile);
+    formData.append('SocialStatus', form.SocialStatus || '1');
+    formData.append('DateOfBirth', `${form.DateOfBirth}T00:00:00`);
+    formData.append('PhoneNumber', form.PhoneNumber.trim());
+    formData.append('Email', form.Email.trim());
+    if (form.NationalId.trim()) formData.append('NationalId', form.NationalId.trim());
+    if (form.Address.trim()) formData.append('Address', form.Address.trim());
+    if (form.Notes.trim()) formData.append('Notes', form.Notes.trim());
+
+    if (form.DoctorId && selectedClinicId) {
+      formData.append('InitialBooking.DoctorId', form.DoctorId);
+      formData.append('InitialBooking.ClinicId', selectedClinicId);
+      formData.append('InitialBooking.AppointmentType', form.AppointmentType);
+      if (form.AppointmentDate) {
+        const apptDateVal =
+          form.AppointmentDate.length === 16
+            ? `${form.AppointmentDate}:00`
+            : form.AppointmentDate;
+        formData.append('InitialBooking.AppointmentDate', apptDateVal);
+      }
+      if (form.BookingNotes.trim()) {
+        formData.append('InitialBooking.Notes', form.BookingNotes.trim());
+      }
+    }
+
+    if (imageFile) {
+      // Exact IFormFile property name on CurexMind.API/Contracts/Patient/Requests/PatientRequestDto.cs
+      formData.append('ProfileImage', imageFile);
+    }
 
     try {
       await apiClient.post('/api/Patients', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       await Swal.fire({
-        title: 'Success!',
-        text: 'Patient registered successfully.',
+        title: isRtl ? 'تم الحفظ بنجاح!' : 'Success!',
+        text: isRtl ? 'تم تسجيل المريض بنجاح.' : 'Patient registered successfully.',
         icon: 'success',
-        confirmButtonText: 'Go to List',
+        confirmButtonText: isRtl ? 'عرض سجل المرضى' : 'Go to List',
       });
       router.push('/patients');
-    } catch (err: any) {
-      const errorData = err.response?.data;
-      const msg =
-        errorData?.errors?.[0]?.message ??
-        errorData?.title ??
-        'An unexpected error occurred.';
-      Swal.fire({ title: 'Warning!', text: msg, icon: 'warning' });
+    } catch (err: unknown) {
+      const msg = extractApiErrorMessage(
+        err,
+        isRtl ? 'تعذر تسجيل المريض. يرجى مراجعة البيانات المدخلة.' : 'An unexpected error occurred.'
+      );
+      await Swal.fire({
+        title: isRtl ? 'تعذر التسجيل' : 'Validation Error',
+        text: msg,
+        icon: 'error',
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-start" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 dark:text-white font-cairo">
-            Add New Patient
+            {isRtl ? 'إضافة مريض جديد' : 'Add New Patient'}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-cairo">
-            Complete the form below to register a new patient
+            {isRtl
+              ? 'أكمل البيانات التالية لتسجيل مريض جديد في النظام'
+              : 'Complete the form below to register a new patient'}
           </p>
         </div>
         <button
+          type="button"
           onClick={() => router.push('/patients')}
-          className="flex items-center gap-2 px-4 py-2 border border-slate-200 dark:border-dark-border rounded-xl text-slate-600 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          className="h-11 flex items-center gap-2 px-4 border border-slate-200 dark:border-dark-border rounded-xl text-slate-600 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to Patients
+          <ArrowLeft className={`h-4 w-4 ${isRtl ? 'rotate-180' : ''}`} />
+          <span>{isRtl ? 'العودة للمرضى' : 'Back to Patients'}</span>
         </button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="bg-white dark:bg-dark-surface rounded-2xl border border-slate-200 dark:border-dark-border shadow-sm overflow-hidden">
           <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-dark-border font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <User className="h-5 w-5 text-brand-600" /> Patient Information
+            <User className="h-5 w-5 text-brand-600" />
+            <span>{isRtl ? 'بيانات المريض' : 'Patient Information'}</span>
           </div>
           <div className="p-6 md:p-8">
             <div className="flex justify-center mb-8">
@@ -194,14 +230,15 @@ export default function AddPatientPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center border-2 border-white dark:border-slate-900 shadow hover:bg-brand-700 transition-colors"
+                  aria-label={isRtl ? 'رفع صورة المريض' : 'Upload patient photo'}
+                  className="absolute bottom-0 end-0 w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center border-2 border-white dark:border-slate-900 shadow hover:bg-brand-700 transition-colors cursor-pointer"
                 >
                   <Pen className="h-3.5 w-3.5" />
                 </button>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/gif,image/bmp"
                   className="hidden"
                   onChange={handleImageChange}
                 />
@@ -211,21 +248,22 @@ export default function AddPatientPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Patient Name <span className="text-red-500">*</span>
+                  {isRtl ? 'اسم المريض' : 'Patient Name'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   name="FullName"
                   value={form.FullName}
                   onChange={handleChange}
                   required
-                  placeholder="Enter full name"
+                  placeholder={isRtl ? 'أدخل الاسم بالكامل' : 'Enter full name'}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Gender <span className="text-red-500">*</span>
+                  {isRtl ? 'الجنس' : 'Gender'} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   name="Gender"
@@ -235,16 +273,16 @@ export default function AddPatientPage() {
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
                   <option value="" disabled>
-                    Select gender
+                    {isRtl ? 'اختر الجنس' : 'Select gender'}
                   </option>
-                  <option value="1">Male</option>
-                  <option value="2">Female</option>
+                  <option value="1">{isRtl ? 'ذكر' : 'Male'}</option>
+                  <option value="2">{isRtl ? 'أنثى' : 'Female'}</option>
                 </select>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Social Status
+                  {isRtl ? 'الحالة الاجتماعية' : 'Social Status'}
                 </label>
                 <select
                   name="SocialStatus"
@@ -252,15 +290,16 @@ export default function AddPatientPage() {
                   onChange={handleChange}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
-                  <option value="">Select status</option>
-                  <option value="1">Single</option>
-                  <option value="2">Married</option>
+                  <option value="1">{isRtl ? 'أعزب / عزباء' : 'Single'}</option>
+                  <option value="2">{isRtl ? 'متزوج / متزوجة' : 'Married'}</option>
+                  <option value="3">{isRtl ? 'مطلق / مطلقة' : 'Divorced'}</option>
                 </select>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Date of Birth <span className="text-red-500">*</span>
+                  {isRtl ? 'تاريخ الميلاد' : 'Date of Birth'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   name="DateOfBirth"
@@ -274,7 +313,8 @@ export default function AddPatientPage() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Phone Number <span className="text-red-500">*</span>
+                  {isRtl ? 'رقم الهاتف' : 'Phone Number'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   name="PhoneNumber"
@@ -282,14 +322,16 @@ export default function AddPatientPage() {
                   value={form.PhoneNumber}
                   onChange={handleChange}
                   required
-                  placeholder="e.g. 01012345678"
-                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                  dir="ltr"
+                  placeholder="01012345678"
+                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition text-start"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Email Address <span className="text-red-500">*</span>
+                  {isRtl ? 'البريد الإلكتروني' : 'Email Address'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   name="Email"
@@ -297,47 +339,56 @@ export default function AddPatientPage() {
                   value={form.Email}
                   onChange={handleChange}
                   required
+                  dir="ltr"
                   placeholder="example@email.com"
-                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition text-start"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  National ID
+                  {isRtl ? 'الرقم القومي (14 رقم)' : 'National ID (14 digits)'}{' '}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   name="NationalId"
                   value={form.NationalId}
                   onChange={handleChange}
-                  placeholder="Enter national ID"
-                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                  required
+                  maxLength={14}
+                  dir="ltr"
+                  placeholder="29901011234567"
+                  className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition text-start"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Address
+                  {isRtl ? 'العنوان' : 'Address'}
                 </label>
                 <input
                   name="Address"
                   value={form.Address}
                   onChange={handleChange}
-                  placeholder="Enter full address"
+                  placeholder={isRtl ? 'أدخل العنوان بالكامل' : 'Enter full address'}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Notes
+                  {isRtl ? 'ملاحظات' : 'Notes'}
                 </label>
                 <textarea
                   name="Notes"
                   value={form.Notes}
                   onChange={handleChange}
                   rows={3}
-                  placeholder="Enter any relevant patient notes..."
+                  placeholder={
+                    isRtl
+                      ? 'أدخل أي ملاحظات طبية أو إدارية خاصة بالمريض...'
+                      : 'Enter any relevant patient notes...'
+                  }
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition resize-y"
                 />
               </div>
@@ -348,21 +399,24 @@ export default function AddPatientPage() {
         {/* Initial Booking Section */}
         <div className="bg-white dark:bg-dark-surface rounded-2xl border border-slate-200 dark:border-dark-border shadow-sm overflow-hidden">
           <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-dark-border font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-            <CalendarCheck className="h-5 w-5 text-brand-600" /> Initial Booking Details{' '}
-            <span className="text-xs font-normal text-slate-400 ml-2">(Optional)</span>
+            <CalendarCheck className="h-5 w-5 text-brand-600" />
+            <span>{isRtl ? 'حجز موعد مبدئي' : 'Initial Booking Details'}</span>
+            <span className="text-xs font-normal text-slate-400 ms-2">
+              {isRtl ? '(اختياري)' : '(Optional)'}
+            </span>
           </div>
           <div className="p-6 md:p-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Clinic
+                  {isRtl ? 'العيادة' : 'Clinic'}
                 </label>
                 <select
                   value={selectedClinicId}
                   onChange={(e) => handleClinicChange(e.target.value)}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
-                  <option value="">Select Clinic</option>
+                  <option value="">{isRtl ? 'اختر العيادة' : 'Select Clinic'}</option>
                   {clinics.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -373,7 +427,7 @@ export default function AddPatientPage() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Doctor
+                  {isRtl ? 'الطبيب' : 'Doctor'}
                 </label>
                 <select
                   name="DoctorId"
@@ -383,7 +437,13 @@ export default function AddPatientPage() {
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="">
-                    {selectedClinicId ? 'Select Doctor' : 'Select Clinic First'}
+                    {selectedClinicId
+                      ? isRtl
+                        ? 'اختر الطبيب'
+                        : 'Select Doctor'
+                      : isRtl
+                      ? 'اختر العيادة أولاً'
+                      : 'Select Clinic First'}
                   </option>
                   {filteredDoctors.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -395,7 +455,7 @@ export default function AddPatientPage() {
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Appointment Type
+                  {isRtl ? 'نوع الموعد' : 'Appointment Type'}
                 </label>
                 <select
                   name="AppointmentType"
@@ -403,15 +463,17 @@ export default function AddPatientPage() {
                   onChange={handleChange}
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                 >
-                  <option value="1">First Visit</option>
-                  <option value="2">Follow Up</option>
-                  <option value="3">Checkup</option>
+                  <option value="1">{isRtl ? 'زيارة أولى' : 'First Visit'}</option>
+                  <option value="2">{isRtl ? 'متابعة' : 'Follow Up'}</option>
+                  <option value="3">{isRtl ? 'فحص مبدئي' : 'Initial Exam'}</option>
+                  <option value="4">{isRtl ? 'استشارة' : 'Consultation'}</option>
+                  <option value="5">{isRtl ? 'طوارئ' : 'Emergency'}</option>
                 </select>
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Appointment Date & Time
+                  {isRtl ? 'تاريخ ووقت الموعد' : 'Appointment Date & Time'}
                 </label>
                 <input
                   name="AppointmentDate"
@@ -424,14 +486,18 @@ export default function AddPatientPage() {
 
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Booking Notes
+                  {isRtl ? 'ملاحظات الحجز' : 'Booking Notes'}
                 </label>
                 <textarea
                   name="BookingNotes"
                   value={form.BookingNotes}
                   onChange={handleChange}
                   rows={2}
-                  placeholder="Any notes for this appointment..."
+                  placeholder={
+                    isRtl
+                      ? 'أي ملاحظات إضافية لهذا الموعد...'
+                      : 'Any notes for this appointment...'
+                  }
                   className="px-3.5 py-2.5 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-800 dark:text-white rounded-xl text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition resize-y"
                 />
               </div>
@@ -443,22 +509,24 @@ export default function AddPatientPage() {
           <button
             type="button"
             onClick={() => router.push('/patients')}
-            className="px-6 py-2.5 border border-slate-200 dark:border-dark-border rounded-xl text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="h-11 px-6 border border-slate-200 dark:border-dark-border rounded-xl text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Cancel
+            {isRtl ? 'إلغاء' : 'Cancel'}
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-300 text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 shadow-md"
+            className="h-11 px-6 bg-brand-600 hover:bg-brand-700 disabled:bg-brand-300 text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 shadow-md cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{isRtl ? 'جاري الحفظ...' : 'Saving...'}</span>
               </>
             ) : (
               <>
-                <Save className="h-4 w-4" /> Save Patient
+                <Save className="h-4 w-4" />
+                <span>{isRtl ? 'حفظ المريض' : 'Save Patient'}</span>
               </>
             )}
           </button>

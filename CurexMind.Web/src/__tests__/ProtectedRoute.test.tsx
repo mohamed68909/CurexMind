@@ -12,6 +12,17 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
+function createUtf8Jwt(payload: Record<string, unknown>): string {
+  const encode = (obj: Record<string, unknown>) =>
+    Buffer.from(JSON.stringify(obj), 'utf-8')
+      .toString('base64')
+      .replace(/=/g, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_');
+
+  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}.signature`;
+}
+
 describe('ProtectedRoute Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -36,7 +47,49 @@ describe('ProtectedRoute Component', () => {
     expect(screen.getByText('Protected Management View')).toBeInTheDocument();
   });
 
-  it('redirects to /login when not authenticated', async () => {
+  it('allows Manager role into management routes', () => {
+    localStorage.setItem('token', 'mock.token');
+    useAuthStore.setState({
+      isAuthenticated: true,
+      token: 'mock.token',
+      roles: ['Manager'],
+      isHydrated: true,
+    });
+
+    render(
+      <ProtectedRoute allowedRoles={['Admin', 'Manager', 'Receptionist', 'Doctor']}>
+        <div>Manager Dashboard View</div>
+      </ProtectedRoute>
+    );
+
+    expect(screen.getByText('Manager Dashboard View')).toBeInTheDocument();
+    expect(replaceMock).not.toHaveBeenCalled();
+  });
+
+  it('decodes UTF-8 Arabic JWT claims safely without crashing', () => {
+    const arabicJwt = createUtf8Jwt({
+      fullName: 'أحمد محمود',
+      role: 'Manager',
+    });
+    localStorage.setItem('token', arabicJwt);
+    useAuthStore.setState({
+      isAuthenticated: true,
+      token: arabicJwt,
+      roles: [],
+      isHydrated: true,
+    });
+
+    render(
+      <ProtectedRoute allowedRoles={['Admin', 'Manager', 'Receptionist', 'Doctor']}>
+        <div>UTF8 Protected Content</div>
+      </ProtectedRoute>
+    );
+
+    expect(screen.getByText('UTF8 Protected Content')).toBeInTheDocument();
+    expect(replaceMock).not.toHaveBeenCalled();
+  });
+
+  it('redirects to /login and does NOT render children when not authenticated', async () => {
     useAuthStore.setState({
       isAuthenticated: false,
       token: null,
@@ -50,12 +103,13 @@ describe('ProtectedRoute Component', () => {
       </ProtectedRoute>
     );
 
+    expect(screen.queryByText('Should Not Render')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith('/login');
     });
   });
 
-  it('redirects to /unauthorized when user does not have allowed role', async () => {
+  it('redirects to /unauthorized and does NOT render children when user lacks allowed role', async () => {
     localStorage.setItem('token', 'mock.token');
     useAuthStore.setState({
       isAuthenticated: true,
@@ -65,11 +119,12 @@ describe('ProtectedRoute Component', () => {
     });
 
     render(
-      <ProtectedRoute allowedRoles={['Admin', 'Receptionist']}>
+      <ProtectedRoute allowedRoles={['Admin', 'Manager', 'Receptionist', 'Doctor']}>
         <div>Should Not Render</div>
       </ProtectedRoute>
     );
 
+    expect(screen.queryByText('Should Not Render')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith('/unauthorized');
     });

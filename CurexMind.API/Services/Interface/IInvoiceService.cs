@@ -33,9 +33,15 @@ namespace CurexMind.API.Services.Interfaces
             CancellationToken cancellationToken = default
         );
 
+        Task<Result<IEnumerable<InvoiceSummaryDto>>> GetInvoicesByPatientIdAsync(
+            Guid patientId,
+            CancellationToken cancellationToken = default
+        );
+
         Task<Result<byte[]>> GeneratePdfExportAsync(
             Guid invoiceId,
             Guid? patientId = null,
+            bool enforceOwnership = true,
             CancellationToken cancellationToken = default
         );
 

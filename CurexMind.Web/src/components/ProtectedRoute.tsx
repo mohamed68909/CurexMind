@@ -1,12 +1,36 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { jwtDecode } from 'jwt-decode';
 import { useAuthStore } from '@/store/authStore';
+import { SkeletonPage } from '@/components/ui/Skeleton';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: string[];
+}
+
+interface JwtRoleClaims {
+  role?: string | string[];
+  'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'?:
+    | string
+    | string[];
+}
+
+function extractRolesFromToken(token: string | null): string[] {
+  if (!token) return [];
+  try {
+    const decoded = jwtDecode<JwtRoleClaims>(token);
+    const rawRoles =
+      decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ??
+      decoded.role ??
+      [];
+    return Array.isArray(rawRoles) ? rawRoles : rawRoles ? [rawRoles] : [];
+  } catch (e) {
+    console.error('Failed to decode token roles:', e);
+    return [];
+  }
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
@@ -14,47 +38,51 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowedRoles,
 }) => {
   const router = useRouter();
-  const { isAuthenticated, isHydrated, roles } = useAuthStore();
+  const { isAuthenticated, isHydrated, roles, token: storeToken } = useAuthStore();
+
+  const { isAuth, isAuthorized } = useMemo(() => {
+    if (!isHydrated) {
+      return { isAuth: false, isAuthorized: false };
+    }
+
+    const storageToken =
+      typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const effectiveToken = storeToken ?? storageToken;
+    const authenticated = isAuthenticated || Boolean(effectiveToken);
+
+    if (!authenticated) {
+      return { isAuth: false, isAuthorized: false };
+    }
+
+    if (!allowedRoles || allowedRoles.length === 0) {
+      return { isAuth: true, isAuthorized: true };
+    }
+
+    const effectiveRoles =
+      roles.length > 0 ? roles : extractRolesFromToken(effectiveToken);
+    const authorized = allowedRoles.some((role) => effectiveRoles.includes(role));
+
+    return { isAuth: true, isAuthorized: authorized };
+  }, [isHydrated, isAuthenticated, roles, storeToken, allowedRoles]);
 
   useEffect(() => {
     if (!isHydrated) return;
-
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const isAuth = isAuthenticated || !!token;
 
     if (!isAuth) {
       router.replace('/login');
       return;
     }
 
-    if (allowedRoles && allowedRoles.length > 0) {
-      let userRoles = roles;
-      if (userRoles.length === 0 && token) {
-        try {
-          const base64Url = token.split('.')[1];
-          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-          const decoded = JSON.parse(window.atob(base64));
-          const rawRoles =
-            decoded['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
-            decoded.role ||
-            [];
-          userRoles = Array.isArray(rawRoles) ? rawRoles : rawRoles ? [rawRoles] : [];
-        } catch (e) {
-          console.error('Failed to parse token roles:', e);
-        }
-      }
-
-      const authorized = allowedRoles.some((r) => userRoles.includes(r));
-      if (!authorized) {
-        router.replace('/unauthorized');
-      }
+    if (!isAuthorized) {
+      router.replace('/unauthorized');
     }
-  }, [isAuthenticated, isHydrated, roles, allowedRoles, router]);
+  }, [isHydrated, isAuth, isAuthorized, router]);
 
-  if (!isHydrated) {
+  // Never render protected children while hydrating, unauthenticated, or unauthorized
+  if (!isHydrated || !isAuth || !isAuthorized) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-dark-bg">
-        <div className="animate-spin h-8 w-8 border-4 border-brand-600 border-t-transparent rounded-full" />
+      <div className="min-h-screen bg-slate-50 dark:bg-dark-bg py-8">
+        <SkeletonPage />
       </div>
     );
   }

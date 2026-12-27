@@ -61,5 +61,27 @@ namespace CurexMind.Tests.Integration
             ackAlert!.IsAcknowledged.Should().BeTrue();
             ackAlert.OverrideReason.Should().Contain("Sepsis 1-hour bundle initiated");
         }
+
+        [Fact]
+        public async Task ScreenMedications_WhenCallerIsPatient_ReturnsForbidden()
+        {
+            // Arrange: Patient lacks Permissions.Emr.CdssEvaluate
+            var patientClient = _factory.CreatePatientClient(
+                patientId: CustomWebApplicationFactory.PatientAPatientId,
+                userId: CustomWebApplicationFactory.PatientAUserId,
+                email: "patienta@test.curexmind.local");
+
+            var req = new ScreenCandidateMedicationsRequest(
+                CandidateMedications: new List<string> { "Aspirin 81mg" },
+                IncludeActivePrescriptions: true);
+
+            // Act
+            var response = await patientClient.PostAsJsonAsync(
+                $"/api/emr/patients/{CustomWebApplicationFactory.PatientAPatientId}/screen-medications",
+                req);
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
     }
 }

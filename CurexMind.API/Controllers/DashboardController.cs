@@ -10,7 +10,7 @@ namespace CurexMind.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = $"{DefaultRoles.Admin.Name}")]
+    [Authorize(Roles = $"{DefaultRoles.Admin.Name},{DefaultRoles.Manager.Name},{DefaultRoles.Receptionist.Name}")]
     public class DashboardController : ControllerBase
     {
         private readonly IDashboardService _dashboardService;

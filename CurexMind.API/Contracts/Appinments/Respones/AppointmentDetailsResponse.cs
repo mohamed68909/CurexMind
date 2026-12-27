@@ -7,6 +7,11 @@ namespace CurexMind.API.Contracts.Appointments.Responses
         public string AppointmentId { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
 
+        public Guid DoctorId { get; set; }
+        public Guid ClinicId { get; set; }
+        public string AppointmentType { get; set; } = string.Empty;
+        public decimal Price { get; set; }
+
         public string ReferenceCode { get; set; } = string.Empty;
         public string InvoiceId { get; set; } = string.Empty;
         public string PaymentStatus { get; set; } = string.Empty;

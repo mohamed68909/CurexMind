@@ -267,18 +267,51 @@ namespace CurexMind.API.Services
 
             if (user != null)
             {
-                // Validate Email/Phone
-                if (user.PhoneNumber != request.PhoneNumber &&
-                    await _userManager.Users.AnyAsync(x => x.PhoneNumber == request.PhoneNumber, ct))
+                var trimmedEmail = request.Email.Trim();
+                var trimmedPhone = request.PhoneNumber.Trim();
+                var oldEmail = user.Email;
+                var emailChanged = !string.Equals(oldEmail, trimmedEmail, StringComparison.OrdinalIgnoreCase);
+
+                // Validate Email/Phone before mutating Identity
+                if (user.PhoneNumber != trimmedPhone &&
+                    await _userManager.Users.AnyAsync(x => x.Id != user.Id && x.PhoneNumber == trimmedPhone, ct))
                     return Result.Failure<DoctorDetailsResponse>(UserErrors.DuplicatePhoneNumber);
 
-                if (user.Email != request.Email &&
-                    await _userManager.FindByEmailAsync(request.Email) != null)
+                if (emailChanged &&
+                    await _userManager.FindByEmailAsync(trimmedEmail) is { } existingByEmail &&
+                    existingByEmail.Id != user.Id)
                     return Result.Failure<DoctorDetailsResponse>(UserErrors.DuplicatedEmail);
 
+                if (emailChanged)
+                {
+                    var wasEmailConfirmed = user.EmailConfirmed;
+                    var setEmailResult = await _userManager.SetEmailAsync(user, trimmedEmail);
+                    if (!setEmailResult.Succeeded)
+                    {
+                        var err = setEmailResult.Errors.FirstOrDefault()?.Description;
+                        return Result.Failure<DoctorDetailsResponse>(
+                            new Error("User.EmailUpdateFailed", err ?? "Failed to update email.", StatusCodes.Status400BadRequest));
+                    }
+                    user.EmailConfirmed = wasEmailConfirmed;
+
+                    if (string.Equals(user.UserName, oldEmail, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var existingByName = await _userManager.FindByNameAsync(trimmedEmail);
+                        if (existingByName == null || existingByName.Id == user.Id)
+                        {
+                            var setUserNameResult = await _userManager.SetUserNameAsync(user, trimmedEmail);
+                            if (!setUserNameResult.Succeeded)
+                            {
+                                var err = setUserNameResult.Errors.FirstOrDefault()?.Description;
+                                return Result.Failure<DoctorDetailsResponse>(
+                                    new Error("User.UserNameUpdateFailed", err ?? "Failed to update username.", StatusCodes.Status400BadRequest));
+                            }
+                        }
+                    }
+                }
+
                 user.FullName = request.FullName.Trim();
-                user.PhoneNumber = request.PhoneNumber.Trim();
-                user.Email = request.Email.Trim();
+                user.PhoneNumber = trimmedPhone;
                 user.ClinicId = request.ClinicId;
             }
 
@@ -300,7 +333,7 @@ namespace CurexMind.API.Services
             doctor.ClinicId = request.ClinicId;
 
             // Update image
-            if (request.NewProfileImage != null)
+            if (request.NewProfileImage != null && user != null)
             {
                 if (user.ProfileImage != null)
                     _imageFileService.Delete(user.ProfileImage, "uploads/doctors");
@@ -328,7 +361,7 @@ namespace CurexMind.API.Services
                 Languages = doctor.Languages,
                 Price = doctor.Price,
                 Bio = doctor.Bio,
-                ProfileImageUrl = user.ProfileImage?.StoredFileName
+                ProfileImageUrl = user?.ProfileImage?.StoredFileName
             });
         }
 

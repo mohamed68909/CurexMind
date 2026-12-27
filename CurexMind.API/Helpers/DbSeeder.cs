@@ -77,6 +77,52 @@ namespace CurexMind.API.Helpers
                     await context.SaveChangesAsync();
                 }
             }
+
+            // Ensure medical clinic ServiceTypes exist and replace any legacy non-medical HVAC names safely in-place
+            var medicalServiceTypes = new (Guid Id, string Name)[]
+            {
+                (Guid.Parse("44444444-4444-4444-4444-444444444444"), "Consultation"),
+                (Guid.Parse("55555555-5555-5555-5555-555555555555"), "Follow-up"),
+                (Guid.Parse("66666666-6666-6666-6666-666666666666"), "Lab Test"),
+                (Guid.Parse("77777777-7777-7777-7777-777777777777"), "Emergency"),
+                (Guid.Parse("88888888-8888-8888-8888-888888888888"), "X-Ray"),
+                (Guid.Parse("99999999-9999-9999-9999-999999999999"), "Surgery"),
+            };
+
+            var legacyHvacNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Installation",
+                "Maintenance",
+                "Emergency Repair"
+            };
+
+            var existingServiceTypes = await context.ServiceTypes.ToListAsync();
+            var serviceTypesChanged = false;
+
+            foreach (var st in medicalServiceTypes)
+            {
+                var existingById = existingServiceTypes.FirstOrDefault(x => x.Id == st.Id);
+                if (existingById != null)
+                {
+                    if (legacyHvacNames.Contains(existingById.Name))
+                    {
+                        existingById.Name = st.Name;
+                        serviceTypesChanged = true;
+                    }
+                }
+                else if (!existingServiceTypes.Any(x => string.Equals(x.Name, st.Name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var created = new ServiceType { Id = st.Id, Name = st.Name };
+                    await context.ServiceTypes.AddAsync(created);
+                    existingServiceTypes.Add(created);
+                    serviceTypesChanged = true;
+                }
+            }
+
+            if (serviceTypesChanged)
+            {
+                await context.SaveChangesAsync();
+            }
         }
 
         public static async Task SeedMockDataAsync(ApplicationDbContext context)
@@ -128,16 +174,18 @@ namespace CurexMind.API.Helpers
                 await context.SaveChangesAsync();
             }
 
-            // Ensure ServiceTypes exist
+            // Ensure medical clinic ServiceTypes exist
             var serviceTypes = await context.ServiceTypes.ToListAsync();
             if (!serviceTypes.Any())
             {
                 serviceTypes = new List<ServiceType>
                 {
                     new ServiceType { Id = Guid.Parse("44444444-4444-4444-4444-444444444444"), Name = "Consultation" },
-                    new ServiceType { Id = Guid.Parse("55555555-5555-5555-5555-555555555555"), Name = "Installation" },
-                    new ServiceType { Id = Guid.Parse("66666666-6666-6666-6666-666666666666"), Name = "Maintenance" },
-                    new ServiceType { Id = Guid.Parse("77777777-7777-7777-7777-777777777777"), Name = "Emergency Repair" },
+                    new ServiceType { Id = Guid.Parse("55555555-5555-5555-5555-555555555555"), Name = "Follow-up" },
+                    new ServiceType { Id = Guid.Parse("66666666-6666-6666-6666-666666666666"), Name = "Lab Test" },
+                    new ServiceType { Id = Guid.Parse("77777777-7777-7777-7777-777777777777"), Name = "Emergency" },
+                    new ServiceType { Id = Guid.Parse("88888888-8888-8888-8888-888888888888"), Name = "X-Ray" },
+                    new ServiceType { Id = Guid.Parse("99999999-9999-9999-9999-999999999999"), Name = "Surgery" },
                 };
                 await context.ServiceTypes.AddRangeAsync(serviceTypes);
                 await context.SaveChangesAsync();

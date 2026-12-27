@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSettingsStore } from '@/store/settingsStore';
 import { apiClient } from '@/api/apiClient';
+import { extractApiErrorMessage } from '@/utils/apiError';
 import {
   User,
   Mail,
@@ -17,6 +18,7 @@ import {
   CheckCircle,
   AlertCircle,
   UserPlus,
+  Loader2,
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
@@ -39,7 +41,10 @@ export default function RegisterPage() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [alert, setAlert] = useState<{ message: string; type: 'success' | 'error' | null }>({
+  const [alert, setAlert] = useState<{
+    message: string;
+    type: 'success' | 'error' | null;
+  }>({
     message: '',
     type: null,
   });
@@ -56,7 +61,10 @@ export default function RegisterPage() {
 
     if (formData.password !== formData.password2) {
       setAlert({
-        message: language === 'ar' ? 'كلمات المرور غير متطابقة!' : 'Passwords do not match!',
+        message:
+          language === 'ar'
+            ? 'كلمات المرور غير متطابقة!'
+            : 'Passwords do not match!',
         type: 'error',
       });
       return;
@@ -95,36 +103,29 @@ export default function RegisterPage() {
         type: 'success',
       });
 
-      Swal.fire({
+      await Swal.fire({
         icon: 'success',
-        title: language === 'ar' ? 'تم إنشاء الحساب بنجاح' : 'Account created successfully',
-        text: language === 'ar' ? 'يمكنك الآن تسجيل الدخول للنظام.' : 'You can now sign in to the system.',
-        timer: 2000,
-        showConfirmButton: false,
+        title:
+          language === 'ar'
+            ? 'تم إنشاء الحساب بنجاح'
+            : 'Account created successfully',
+        text:
+          language === 'ar'
+            ? 'يمكنك الآن تسجيل الدخول للنظام.'
+            : 'You can now sign in to the system.',
+        confirmButtonText: language === 'ar' ? 'تسجيل الدخول' : 'Sign In',
       });
 
-      setTimeout(() => {
-        router.push('/login');
-      }, 2500);
-    } catch (error: any) {
+      router.push('/login');
+    } catch (error: unknown) {
       console.error('Sign up error:', error);
-      let errMsg = language === 'ar' ? 'خطأ في الاتصال بالخادم!' : 'Server connection error!';
-
-      if (error.response && error.response.data) {
-        const err = error.response.data;
-        if (err.errors && Array.isArray(err.errors)) {
-          errMsg = err.errors.map((e: any) => e.message).join(' - ');
-        } else {
-          errMsg =
-            err.message ||
-            (language === 'ar'
-              ? 'فشل التسجيل. يرجى مراجعة البيانات المدخلة.'
-              : 'Registration failed. Please check input values.');
-        }
-      }
+      const fallbackMsg =
+        language === 'ar'
+          ? 'فشل التسجيل. يرجى مراجعة البيانات المدخلة.'
+          : 'Registration failed. Please check input values.';
 
       setAlert({
-        message: errMsg,
+        message: extractApiErrorMessage(error, fallbackMsg),
         type: 'error',
       });
     } finally {
@@ -134,28 +135,26 @@ export default function RegisterPage() {
 
   const isRtl = language === 'ar';
   const flexDirClass = isRtl ? 'md:flex-row' : 'md:flex-row-reverse';
-  const textAlignment = isRtl ? 'text-right' : 'text-left';
 
   return (
     <div
-      className={`w-full max-w-5xl flex flex-col ${flexDirClass} items-center justify-center gap-12 p-4 md:p-8 ${textAlignment} font-sans`}
+      className={`w-full max-w-5xl flex flex-col ${flexDirClass} items-center justify-center gap-12 p-4 md:p-8 text-start font-sans`}
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       {/* Form Section */}
-      <div className="bg-white dark:bg-dark-surface rounded-[2rem] shadow-xl p-8 w-full max-w-md border border-slate-200/50 dark:border-dark-border transition-colors duration-350 animate-scale-in">
-        {/* Top Alert */}
+      <div className="bg-white dark:bg-dark-surface rounded-2xl shadow-xl p-8 w-full max-w-md border border-slate-200 dark:border-dark-border transition-colors duration-300 animate-scale-in">
         {alert.type && (
           <div
             className={`mb-5 p-4 rounded-xl flex items-center gap-3 font-semibold text-sm ${
               alert.type === 'success'
-                ? 'bg-green-50 dark:bg-green-950/20 text-green-700 dark:text-green-400 border border-green-200/30 dark:border-green-900/40'
-                : 'bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 border border-red-200/30 dark:border-red-900/40'
+                ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50'
+                : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/50'
             }`}
           >
             {alert.type === 'success' ? (
-              <CheckCircle className="h-5 w-5 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 shrink-0" />
             ) : (
-              <AlertCircle className="h-5 w-5 flex-shrink-0" />
+              <AlertCircle className="h-5 w-5 shrink-0" />
             )}
             <span className="font-cairo text-xs">{alert.message}</span>
           </div>
@@ -164,10 +163,10 @@ export default function RegisterPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-cairo tracking-tight">
-              {t('auth.register')}
+              {isRtl ? 'إنشاء حساب مريض جديد' : 'Patient Registration'}
             </h1>
-            <p className="text-slate-400 dark:text-slate-500 text-xs mt-1.5 font-cairo">
-              {t('auth.receptionistRegister')}
+            <p className="text-slate-500 dark:text-slate-400 text-xs mt-1.5 font-cairo">
+              {t('auth.patientRegister')}
             </p>
           </div>
           <div className="bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400 p-2.5 rounded-2xl">
@@ -177,10 +176,13 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-cairo">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 font-cairo">
               {t('auth.fullName')}
             </label>
             <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
+                <User className="h-4 w-4" />
+              </span>
               <input
                 type="text"
                 name="fullname"
@@ -188,22 +190,19 @@ export default function RegisterPage() {
                 value={formData.fullname}
                 onChange={handleChange}
                 placeholder={isRtl ? 'مثال: سارة محمد' : 'e.g. Sarah Connor'}
-                className="w-full border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/25 rounded-xl p-3 text-xs outline-none pr-9 pl-4 transition-all"
-              />
-              <User
-                className={`absolute inset-y-0 ${
-                  isRtl ? 'right-0 pr-3.5' : 'left-0 pl-3.5'
-                } flex items-center h-full text-slate-400 pointer-events-none`}
-                size={16}
+                className="w-full h-11 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/40 rounded-xl ps-10 pe-4 text-xs outline-none transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-cairo">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 font-cairo">
               {t('common.phone')}
             </label>
             <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
+                <Phone className="h-4 w-4" />
+              </span>
               <input
                 type="tel"
                 name="phone"
@@ -211,23 +210,20 @@ export default function RegisterPage() {
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="01xxxxxxxxx"
-                className="w-full border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/25 rounded-xl p-3 text-xs outline-none pr-9 pl-4 transition-all font-sans text-left"
                 dir="ltr"
-              />
-              <Phone
-                className={`absolute inset-y-0 ${
-                  isRtl ? 'right-0 pr-3.5' : 'left-0 pl-3.5'
-                } flex items-center h-full text-slate-400 pointer-events-none`}
-                size={16}
+                className="w-full h-11 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/40 rounded-xl ps-10 pe-4 text-xs outline-none transition-all font-sans text-start"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-cairo">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 font-cairo">
               {t('auth.email')}
             </label>
             <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
+                <Mail className="h-4 w-4" />
+              </span>
               <input
                 type="email"
                 name="email"
@@ -235,21 +231,15 @@ export default function RegisterPage() {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="example@domain.com"
-                className="w-full border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/25 rounded-xl p-3 text-xs outline-none pr-9 pl-4 transition-all font-sans text-left"
                 dir="ltr"
-              />
-              <Mail
-                className={`absolute inset-y-0 ${
-                  isRtl ? 'right-0 pr-3.5' : 'left-0 pl-3.5'
-                } flex items-center h-full text-slate-400 pointer-events-none`}
-                size={16}
+                className="w-full h-11 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/40 rounded-xl ps-10 pe-4 text-xs outline-none transition-all font-sans text-start"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-cairo">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 font-cairo">
                 {isRtl ? 'اسم المستخدم' : 'Username'}
               </label>
               <input
@@ -259,15 +249,18 @@ export default function RegisterPage() {
                 value={formData.username}
                 onChange={handleChange}
                 placeholder="username"
-                className="w-full border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/25 rounded-xl p-3 text-xs outline-none px-3 transition-all font-sans text-left"
                 dir="ltr"
+                className="w-full h-11 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/40 rounded-xl px-3.5 text-xs outline-none transition-all font-sans text-start"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-cairo">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 font-cairo">
                 {t('auth.address')}
               </label>
               <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
+                  <MapPin className="h-4 w-4" />
+                </span>
                 <input
                   type="text"
                   name="address"
@@ -275,23 +268,20 @@ export default function RegisterPage() {
                   value={formData.address}
                   onChange={handleChange}
                   placeholder={isRtl ? 'القاهرة، مصر' : 'Cairo, Egypt'}
-                  className="w-full border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/25 rounded-xl p-3 text-xs outline-none pr-9 pl-3 transition-all"
-                />
-                <MapPin
-                  className={`absolute inset-y-0 ${
-                    isRtl ? 'right-0 pr-3.5' : 'left-0 pl-3.5'
-                  } flex items-center h-full text-slate-400 pointer-events-none`}
-                  size={16}
+                  className="w-full h-11 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/40 rounded-xl ps-10 pe-3 text-xs outline-none transition-all"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-cairo">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 font-cairo">
               {t('auth.password')}
             </label>
             <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
+                <Lock className="h-4 w-4" />
+              </span>
               <input
                 type={showPassword ? 'text' : 'password'}
                 name="password"
@@ -299,31 +289,27 @@ export default function RegisterPage() {
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/25 rounded-xl p-3 text-xs outline-none pr-9 pl-9 transition-all font-sans"
-              />
-              <Lock
-                className={`absolute inset-y-0 ${
-                  isRtl ? 'right-0 pr-3.5' : 'left-0 pl-3.5'
-                } flex items-center h-full text-slate-400 pointer-events-none`}
-                size={16}
+                className="w-full h-11 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/40 rounded-xl ps-10 pe-10 text-xs outline-none transition-all font-sans"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className={`absolute inset-y-0 ${
-                  isRtl ? 'left-0 pl-3.5' : 'right-0 pr-3.5'
-                } flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300`}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
-                {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-cairo">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 font-cairo">
               {t('auth.confirmPassword')}
             </label>
             <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
+                <Lock className="h-4 w-4" />
+              </span>
               <input
                 type={showPassword2 ? 'text' : 'password'}
                 name="password2"
@@ -331,22 +317,15 @@ export default function RegisterPage() {
                 value={formData.password2}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/25 rounded-xl p-3 text-xs outline-none pr-9 pl-9 transition-all font-sans"
-              />
-              <Lock
-                className={`absolute inset-y-0 ${
-                  isRtl ? 'right-0 pr-3.5' : 'left-0 pl-3.5'
-                } flex items-center h-full text-slate-400 pointer-events-none`}
-                size={16}
+                className="w-full h-11 border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/40 rounded-xl ps-10 pe-10 text-xs outline-none transition-all font-sans"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword2(!showPassword2)}
-                className={`absolute inset-y-0 ${
-                  isRtl ? 'left-0 pl-3.5' : 'right-0 pr-3.5'
-                } flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300`}
+                aria-label={showPassword2 ? 'Hide confirm password' : 'Show confirm password'}
+                className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
-                {showPassword2 ? <EyeOff size={14} /> : <Eye size={14} />}
+                {showPassword2 ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
@@ -361,36 +340,43 @@ export default function RegisterPage() {
             />
             <label
               htmlFor="terms"
-              className="text-xs text-slate-600 dark:text-slate-400 cursor-pointer font-cairo select-none"
+              className="text-xs text-slate-600 dark:text-slate-300 cursor-pointer font-cairo select-none"
             >
               {isRtl ? 'أوافق على' : 'I agree to the'}{' '}
-              <a href="#" className="text-brand-600 dark:text-brand-400 hover:underline font-bold">
+              <span className="text-brand-600 dark:text-brand-400 font-bold">
                 {isRtl ? 'الشروط وسياسة الخصوصية' : 'Terms & Privacy Policy'}
-              </a>
+              </span>
             </label>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl transition-all shadow-md hover:shadow-lg focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-950/30 font-cairo disabled:bg-brand-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2 text-sm cursor-pointer"
+            className="w-full h-11 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg focus:ring-2 focus:ring-brand-200 dark:focus:ring-brand-900 font-cairo disabled:bg-brand-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2 text-sm cursor-pointer"
           >
-            {loading ? t('auth.signingUp') : t('auth.register')}
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{t('auth.signingUp')}</span>
+              </>
+            ) : (
+              <span>{t('auth.register')}</span>
+            )}
           </button>
 
           <div className="flex items-center my-4">
-            <div className="flex-1 h-px bg-slate-200/50 dark:bg-slate-800"></div>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 px-2 font-cairo uppercase font-bold">
+            <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+            <span className="text-[11px] text-slate-400 px-2 font-cairo uppercase font-bold">
               {isRtl ? 'أو' : 'Or'}
             </span>
-            <div className="flex-1 h-px bg-slate-200/50 dark:bg-slate-800"></div>
+            <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
           </div>
 
           <p className="text-xs text-center text-slate-500 dark:text-slate-400 font-cairo">
             {isRtl ? 'لديك حساب بالفعل؟' : 'Already have an account?'}{' '}
             <Link
               href="/login"
-              className="text-brand-600 dark:text-brand-400 hover:underline font-extrabold ml-1"
+              className="text-brand-600 dark:text-brand-400 hover:underline font-extrabold ms-1"
             >
               {t('auth.login')}
             </Link>
@@ -401,41 +387,39 @@ export default function RegisterPage() {
       {/* Promo Section */}
       <div className="max-w-md hidden md:block animate-fade-in-up">
         <div
-          className={`bg-white dark:bg-dark-surface shadow-xl rounded-[2rem] p-8 mb-8 w-64 ${
+          className={`bg-white dark:bg-dark-surface shadow-xl rounded-2xl p-8 mb-8 w-64 ${
             isRtl ? 'rotate-[-4deg]' : 'rotate-[4deg]'
-          } mx-auto border border-slate-200/40 dark:border-dark-border relative overflow-hidden transition-colors duration-300`}
+          } mx-auto border border-slate-200 dark:border-dark-border relative overflow-hidden transition-colors duration-300`}
         >
-          <div
-            className={`absolute top-0 ${
-              isRtl ? 'right-0 rounded-bl-3xl' : 'left-0 rounded-br-3xl'
-            } bg-brand-50 dark:bg-brand-950/50 p-2.5 text-brand-600 dark:text-brand-400`}
-          >
+          <div className="absolute top-0 start-0 rounded-ee-3xl bg-brand-50 dark:bg-brand-950/50 p-2.5 text-brand-600 dark:text-brand-400">
             <Sparkles className="h-4.5 w-4.5" />
           </div>
-          <div className="text-4xl text-center mb-6">👩‍⚕️</div>
+          <div className="text-4xl text-center mb-6">🩺</div>
           <div className="grid grid-cols-2 gap-4 justify-items-center">
-            <div className="w-14 h-14 bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-brand-100/10 hover:scale-105 transition-transform">
+            <div className="w-14 h-14 bg-brand-50 dark:bg-brand-950/30 text-brand-600 dark:text-brand-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-brand-100/20">
               📅
             </div>
-            <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-emerald-100/10 hover:scale-105 transition-transform">
+            <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-emerald-100/20">
               📋
             </div>
-            <div className="w-14 h-14 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-rose-100/10 hover:scale-105 transition-transform">
+            <div className="w-14 h-14 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-rose-100/20">
               ❤️
             </div>
-            <div className="w-14 h-14 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-indigo-100/10 hover:scale-105 transition-transform">
-              👩‍⚕️
+            <div className="w-14 h-14 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center rounded-2xl text-2xl shadow-sm border border-indigo-100/20">
+              🏥
             </div>
           </div>
         </div>
 
         <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-4 font-cairo leading-tight">
-          {isRtl ? 'نظم العمل بسهولة مع CurexMind' : 'Organize your work with CurexMind'}
-        </h2>
-        <p className="text-slate-500 dark:text-slate-400 leading-relaxed font-cairo text-sm">
           {isRtl
-            ? 'انضم لموظفي الاستقبال الذين يعتمدون على CurexMind يومياً لإدارة المواعيد وتسهيل استقبال المرضى وزيادة جودة الرعاية الطبية.'
-            : 'Join receptionist teams that rely on CurexMind daily to manage appointments, welcome patients, and improve healthcare delivery.'}
+            ? 'رعايتك الصحية أسهل مع CurexMind'
+            : 'Your Healthcare Made Easy with CurexMind'}
+        </h2>
+        <p className="text-slate-600 dark:text-slate-300 leading-relaxed font-cairo text-sm">
+          {isRtl
+            ? 'أنشئ حساب المريض الخاص بك لحجز المواعيد مع نخبة الأطباء، متابعة زياراتك وفواتيرك الطبية، وإدارة سجلك الصحي بكل سهولة وأمان.'
+            : 'Create your patient account to book appointments with top doctors, track your visits and invoices, and manage your medical journey securely.'}
         </p>
       </div>
     </div>

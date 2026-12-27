@@ -40,5 +40,11 @@ namespace CurexMind.API.Errors
             "You cannot deactivate your own account.",
             StatusCodes.Status400BadRequest
         );
+
+        public static readonly Error AdminPrivilegeRequired = new(
+            "Staff.AdminPrivilegeRequired",
+            "Only administrators can create, assign, or modify Admin accounts.",
+            StatusCodes.Status403Forbidden
+        );
     }
 }

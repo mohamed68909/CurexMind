@@ -49,13 +49,13 @@ export default function ManagementLayout({
   const dir = isRtl ? 'rtl' : 'ltr';
 
   return (
-    <ProtectedRoute allowedRoles={['Admin', 'Receptionist', 'Doctor']}>
+    <ProtectedRoute allowedRoles={['Admin', 'Manager', 'Receptionist', 'Doctor']}>
       <div
         className="flex h-screen overflow-hidden bg-slate-50 dark:bg-dark-bg font-sans transition-colors duration-300"
         dir={dir}
       >
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex md:flex-shrink-0 flex-col w-64 bg-white dark:bg-dark-surface border-r border-slate-200/60 dark:border-dark-border shadow-sm transition-all duration-300">
+        <aside className="hidden md:flex md:flex-shrink-0 flex-col w-64 bg-white dark:bg-dark-surface border-e border-slate-200/60 dark:border-dark-border shadow-sm transition-all duration-300">
           <div className="flex flex-col h-full justify-between">
             <div>
               {/* Header / Logo */}
@@ -94,9 +94,7 @@ export default function ManagementLayout({
                       href={item.href}
                       className={`flex items-center px-4 py-3 text-sm font-bold transition-all group gap-3 rounded-xl hover:scale-[1.02] ${
                         isActive
-                          ? `bg-brand-50/50 dark:bg-brand-950/20 text-brand-600 dark:text-brand-400 border-l-4 border-brand-500 ${
-                              isRtl ? 'border-l-0 border-r-4' : ''
-                            }`
+                          ? 'bg-brand-50/50 dark:bg-brand-950/20 text-brand-600 dark:text-brand-400 border-s-4 border-brand-500'
                           : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -139,8 +137,8 @@ export default function ManagementLayout({
               className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white dark:bg-dark-surface border-r border-slate-200 dark:border-dark-border animate-scale-in">
-              <div className={`absolute top-4 ${isRtl ? 'left-4' : 'right-4'} z-50`}>
+            <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white dark:bg-dark-surface border-e border-slate-200 dark:border-dark-border animate-scale-in">
+              <div className="absolute top-4 end-4 z-50">
                 <button
                   type="button"
                   className="flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400"
@@ -185,9 +183,7 @@ export default function ManagementLayout({
                       onClick={() => setMobileMenuOpen(false)}
                       className={`flex items-center px-4 py-3 text-sm font-bold transition-all gap-3 rounded-xl ${
                         isActive
-                          ? `bg-brand-50/50 dark:bg-brand-950/20 text-brand-600 dark:text-brand-400 border-l-4 border-brand-500 ${
-                              isRtl ? 'border-l-0 border-r-4' : ''
-                            }`
+                          ? 'bg-brand-50/50 dark:bg-brand-950/20 text-brand-600 dark:text-brand-400 border-s-4 border-brand-500'
                           : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
@@ -231,7 +227,7 @@ export default function ManagementLayout({
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div className="hidden sm:block text-left">
+              <div className="hidden sm:block text-start">
                 <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 font-cairo">
                   {t('common.welcome')} {fullName || 'Staff'}
                 </h2>

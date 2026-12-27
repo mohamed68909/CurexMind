@@ -4,6 +4,9 @@ import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Swal from 'sweetalert2';
 import { apiClient } from '@/api/apiClient';
+import { useSettingsStore } from '@/store/settingsStore';
+import { SkeletonCard } from '@/components/ui/Skeleton';
+import { extractApiErrorMessage } from '@/utils/apiError';
 import { Bed, User, ArrowLeft, Save, Loader2 } from 'lucide-react';
 
 interface Patient {
@@ -20,6 +23,16 @@ interface PatientDetails {
   dateOfBirth: string;
 }
 
+interface ListResponse<T> {
+  data?: T[];
+  items?: T[];
+}
+
+function unwrapList<T>(payload: ListResponse<T> | T[]): T[] {
+  if (Array.isArray(payload)) return payload;
+  return payload?.items ?? payload?.data ?? [];
+}
+
 const HOSPITAL_STRUCTURE: Record<string, Record<string, string[]>> = {
   Cardiology: { 'Room 101': ['Bed A', 'Bed B'], 'Room 102': ['Bed A'] },
   Orthopedics: {
@@ -31,10 +44,21 @@ const HOSPITAL_STRUCTURE: Record<string, Record<string, string[]>> = {
   Pediatrics: { 'Room 401': ['Crib A', 'Crib B'], 'Room 402': ['Bed A'] },
 };
 
+function getLocalDateTimeInputValue(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
 function AddStayContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialPatientId = searchParams.get('patientId') || '';
+  const { language } = useSettingsStore();
+  const isRtl = language === 'ar';
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [selectedPatientDetails, setSelectedPatientDetails] =
@@ -44,6 +68,7 @@ function AddStayContent() {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // StayType enum values match CurexMind.API/Enums/StayType.cs (Inpatient=0, PostOp=1, CriticalCare=2)
   const [form, setForm] = useState({
     patientId: initialPatientId,
     department: '',
@@ -56,31 +81,25 @@ function AddStayContent() {
   });
 
   useEffect(() => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    setForm((prev) => ({ ...prev, startDate: now.toISOString().slice(0, 16) }));
+    setForm((prev) => ({ ...prev, startDate: getLocalDateTimeInputValue() }));
   }, []);
-
-  const [availableRooms, setAvailableRooms] = useState<any[]>([]);
 
   useEffect(() => {
     const loadData = async () => {
       try {
         setLoadingPatients(true);
-        const res = await apiClient.get('/api/Patients?page=1&pageSize=100');
-        const data = res.data?.items ?? res.data?.data ?? res.data ?? [];
-        setPatients(data);
-
-        const roomRes = await apiClient.get('/api/Rooms?page=1&pageSize=100').catch(() => null);
-        if (roomRes) {
-          const rData = roomRes.data?.items ?? roomRes.data?.data ?? roomRes.data ?? [];
-          setAvailableRooms(rData);
-        }
-      } catch (err) {
+        const res = await apiClient.get<ListResponse<Patient> | Patient[]>(
+          '/api/Patients?page=1&pageSize=100'
+        );
+        setPatients(unwrapList(res.data));
+      } catch (err: unknown) {
         console.error('Failed to load patients list:', err);
         Swal.fire({
-          title: 'Error loading data',
-          text: 'Failed to load patients list.',
+          title: isRtl ? 'خطأ في تحميل البيانات' : 'Error loading data',
+          text: extractApiErrorMessage(
+            err,
+            isRtl ? 'تعذر تحميل قائمة المرضى.' : 'Failed to load patients list.'
+          ),
           icon: 'error',
         });
       } finally {
@@ -88,7 +107,7 @@ function AddStayContent() {
       }
     };
     loadData();
-  }, []);
+  }, [isRtl]);
 
   useEffect(() => {
     if (!form.patientId) {
@@ -99,9 +118,11 @@ function AddStayContent() {
     const loadPatientDetails = async () => {
       try {
         setLoadingDetails(true);
-        const res = await apiClient.get(`/api/Patients/${form.patientId}`);
+        const res = await apiClient.get<PatientDetails>(
+          `/api/Patients/${form.patientId}`
+        );
         setSelectedPatientDetails(res.data);
-      } catch (err) {
+      } catch (err: unknown) {
         console.error('Failed to load patient details:', err);
         setSelectedPatientDetails(null);
       } finally {
@@ -141,29 +162,41 @@ function AddStayContent() {
     if (form.startDate && form.endDate) {
       const start = new Date(form.startDate);
       const end = new Date(form.endDate);
-      if (end < start) return 'Invalid dates (End is before Start)';
+      if (end <= start) {
+        return isRtl
+          ? 'تواريخ غير صالحة (الخروج قبل الدخول)'
+          : 'Invalid dates (End is before Start)';
+      }
       const diffTime = Math.abs(end.getTime() - start.getTime());
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return `${diffDays} Day${diffDays > 1 ? 's' : ''}`;
+      return isRtl
+        ? `${diffDays} يوم`
+        : `${diffDays} Day${diffDays > 1 ? 's' : ''}`;
     }
-    return 'Auto-calculated';
+    return isRtl ? 'يحسب تلقائياً' : 'Auto-calculated';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!form.patientId || !form.department || !form.roomNumber || !form.bedNumber) {
-      Swal.fire('Warning', 'Please complete all required fields.', 'warning');
+      await Swal.fire(
+        isRtl ? 'تنبيه' : 'Warning',
+        isRtl ? 'يرجى استكمال جميع الحقول المطلوبة.' : 'Please complete all required fields.',
+        'warning'
+      );
       return;
     }
 
     const start = new Date(form.startDate);
-    const end = new Date(form.endDate);
+    const end = form.endDate ? new Date(form.endDate) : null;
 
-    if (form.endDate && end <= start) {
-      Swal.fire(
-        'Invalid End Date',
-        'Discharge date must be after admission date.',
+    if (end && end <= start) {
+      await Swal.fire(
+        isRtl ? 'تاريخ خروج غير صالح' : 'Invalid End Date',
+        isRtl
+          ? 'يجب أن يكون تاريخ الخروج بعد تاريخ الدخول.'
+          : 'Discharge date must be after admission date.',
         'warning'
       );
       return;
@@ -176,35 +209,37 @@ function AddStayContent() {
         department: form.department,
         roomNumber: form.roomNumber,
         bedNumber: form.bedNumber,
-        stayType: parseInt(form.stayType),
-        startDate: start.toISOString(),
-        endDate: form.endDate ? end.toISOString() : null,
-        notes: form.notes || 'No notes',
+        stayType: parseInt(form.stayType, 10),
+        startDate: form.startDate.length === 16 ? `${form.startDate}:00` : form.startDate,
+        endDate: form.endDate
+          ? form.endDate.length === 16
+            ? `${form.endDate}:00`
+            : form.endDate
+          : null,
+        notes: form.notes.trim() || null,
       };
 
       await apiClient.post('/api/Stay', payload);
 
-      Swal.fire({
-        title: 'Success!',
-        text: 'Bed allocated and stay registered successfully.',
+      await Swal.fire({
+        title: isRtl ? 'تم الحفظ بنجاح!' : 'Success!',
+        text: isRtl
+          ? 'تم حجز السرير وتسجيل الإقامة بنجاح.'
+          : 'Bed allocated and stay registered successfully.',
         icon: 'success',
-        confirmButtonText: 'Go to Stays',
-      }).then(() => {
-        router.push('/stays');
+        confirmButtonText: isRtl ? 'الذهاب لقائمة الإقامات' : 'Go to Stays',
       });
-    } catch (err: any) {
+      router.push('/stays');
+    } catch (err: unknown) {
       console.error('Failed to create stay:', err);
-      let errorMsg = 'Failed to allocate bed for patient.';
-      const serverMsg = err.response?.data?.errors?.[0]?.message;
-      if (serverMsg) {
-        errorMsg = serverMsg;
-      } else if (err.response?.data?.title) {
-        errorMsg = err.response.data.title;
-      }
+      const errorMsg = extractApiErrorMessage(
+        err,
+        isRtl ? 'تعذر تسجيل الإقامة للمريض.' : 'Failed to allocate bed for patient.'
+      );
 
-      Swal.fire({
-        title: 'Error',
-        html: errorMsg,
+      await Swal.fire({
+        title: isRtl ? 'خطأ' : 'Error',
+        text: errorMsg,
         icon: 'error',
       });
     } finally {
@@ -221,29 +256,29 @@ function AddStayContent() {
       : [];
 
   return (
-    <div className="space-y-6 text-left" dir="ltr">
+    <div className="space-y-6 text-start" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex items-center gap-4">
         <button
+          type="button"
           onClick={() => router.push('/stays')}
-          className="p-2 bg-white dark:bg-dark-surface hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border rounded-xl transition-colors text-slate-600 dark:text-slate-300 shadow-sm"
+          className="h-11 w-11 flex items-center justify-center bg-white dark:bg-dark-surface hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-dark-border rounded-xl transition-colors text-slate-600 dark:text-slate-300 shadow-sm cursor-pointer"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className={`h-5 w-5 ${isRtl ? 'rotate-180' : ''}`} />
         </button>
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-cairo">
-            Allocate Bed &amp; Stay
+            {isRtl ? 'تخصيص سرير وتسجيل إقامة' : 'Allocate Bed & Stay'}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 font-cairo">
-            Register a new patient stay admission and allocate a ward bed
+            {isRtl
+              ? 'تسجيل إقامة مريض جديدة وتخصيص غرفة وسرير بالقسم المناسب'
+              : 'Register a new patient stay admission and allocate a ward bed'}
           </p>
         </div>
       </div>
 
       {loadingPatients ? (
-        <div className="flex flex-col items-center justify-center min-h-[300px] gap-3 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border rounded-2xl">
-          <Loader2 className="h-8 w-8 text-brand-600 animate-spin" />
-          <p className="text-slate-500 text-xs font-semibold">Loading patient list...</p>
-        </div>
+        <SkeletonCard className="min-h-[320px]" />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl">
           <div className="bg-white dark:bg-dark-surface rounded-2xl border border-slate-200 dark:border-dark-border overflow-hidden shadow-sm">
@@ -251,22 +286,22 @@ function AddStayContent() {
               <div className="flex items-center gap-2">
                 <User className="h-5 w-5 text-brand-600" />
                 <h3 className="font-bold text-slate-800 dark:text-white text-sm">
-                  Patient Selection
+                  {isRtl ? 'اختيار المريض' : 'Patient Selection'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => router.push('/patients/add')}
-                className="text-xs font-bold text-brand-600 hover:text-brand-700 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border px-3 py-1.5 rounded-xl transition-colors shadow-sm"
+                className="text-xs font-bold text-brand-600 hover:text-brand-700 bg-white dark:bg-dark-surface border border-slate-200 dark:border-dark-border px-3 py-1.5 rounded-xl transition-colors shadow-sm cursor-pointer"
               >
-                + Add New Patient
+                + {isRtl ? 'إضافة مريض جديد' : 'Add New Patient'}
               </button>
             </div>
 
             <div className="p-6 space-y-5">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Select Patient *
+                  {isRtl ? 'اختر المريض *' : 'Select Patient *'}
                 </label>
                 <select
                   name="patientId"
@@ -276,7 +311,7 @@ function AddStayContent() {
                   required
                 >
                   <option value="" disabled>
-                    Search and select patient...
+                    {isRtl ? 'اختر مريضاً من القائمة...' : 'Search and select patient...'}
                   </option>
                   {patients.map((p) => {
                     const pId = p.patientId || p.id || '';
@@ -292,34 +327,46 @@ function AddStayContent() {
               {selectedPatientDetails && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-dark-border text-xs">
                   <div>
-                    <span className="text-slate-400 block mb-0.5">Gender</span>
+                    <span className="text-slate-400 block mb-0.5">
+                      {isRtl ? 'الجنس' : 'Gender'}
+                    </span>
                     <span className="font-bold text-slate-800 dark:text-slate-200">
                       {selectedPatientDetails.gender === 1
-                        ? 'Male'
+                        ? isRtl
+                          ? 'ذكر'
+                          : 'Male'
                         : selectedPatientDetails.gender === 2
-                        ? 'Female'
+                        ? isRtl
+                          ? 'أنثى'
+                          : 'Female'
+                        : isRtl
+                        ? 'غير محدد'
                         : 'Not Specified'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block mb-0.5">National ID</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                    <span className="text-slate-400 block mb-0.5">
+                      {isRtl ? 'الرقم القومي' : 'National ID'}
+                    </span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200" dir="ltr">
                       {selectedPatientDetails.nationalId || 'N/A'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block mb-0.5">Phone Number</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                    <span className="text-slate-400 block mb-0.5">
+                      {isRtl ? 'رقم الهاتف' : 'Phone Number'}
+                    </span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200" dir="ltr">
                       {selectedPatientDetails.phoneNumber || 'N/A'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block mb-0.5">Birthdate</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                    <span className="text-slate-400 block mb-0.5">
+                      {isRtl ? 'تاريخ الميلاد' : 'Birthdate'}
+                    </span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200" dir="ltr">
                       {selectedPatientDetails.dateOfBirth
-                        ? new Date(selectedPatientDetails.dateOfBirth).toLocaleDateString(
-                            'en-GB'
-                          )
+                        ? selectedPatientDetails.dateOfBirth.split('T')[0]
                         : 'N/A'}
                     </span>
                   </div>
@@ -329,7 +376,9 @@ function AddStayContent() {
               {loadingDetails && (
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
-                  <span>Loading patient profile...</span>
+                  <span>
+                    {isRtl ? 'جاري تحميل ملف المريض...' : 'Loading patient profile...'}
+                  </span>
                 </div>
               )}
             </div>
@@ -339,7 +388,7 @@ function AddStayContent() {
             <div className="bg-slate-50 dark:bg-slate-900 px-6 py-4 border-b border-slate-200 dark:border-dark-border flex items-center gap-2">
               <Bed className="h-5 w-5 text-emerald-600" />
               <h3 className="font-bold text-slate-800 dark:text-white text-sm">
-                Stay Details
+                {isRtl ? 'تفاصيل الإقامة' : 'Stay Details'}
               </h3>
             </div>
 
@@ -347,7 +396,7 @@ function AddStayContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Department *
+                    {isRtl ? 'القسم *' : 'Department *'}
                   </label>
                   <select
                     name="department"
@@ -357,7 +406,7 @@ function AddStayContent() {
                     required
                   >
                     <option value="" disabled>
-                      Select department...
+                      {isRtl ? 'اختر القسم...' : 'Select department...'}
                     </option>
                     {Object.keys(HOSPITAL_STRUCTURE).map((d) => (
                       <option key={d} value={d}>
@@ -369,7 +418,7 @@ function AddStayContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Room Number *
+                    {isRtl ? 'رقم الغرفة *' : 'Room Number *'}
                   </label>
                   <select
                     name="roomNumber"
@@ -380,7 +429,13 @@ function AddStayContent() {
                     required
                   >
                     <option value="" disabled>
-                      {form.department ? 'Select room...' : 'Select department first'}
+                      {form.department
+                        ? isRtl
+                          ? 'اختر الغرفة...'
+                          : 'Select room...'
+                        : isRtl
+                        ? 'اختر القسم أولاً'
+                        : 'Select department first'}
                     </option>
                     {rooms.map((r) => (
                       <option key={r} value={r}>
@@ -392,7 +447,7 @@ function AddStayContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Bed Number *
+                    {isRtl ? 'رقم السرير *' : 'Bed Number *'}
                   </label>
                   <select
                     name="bedNumber"
@@ -403,7 +458,13 @@ function AddStayContent() {
                     required
                   >
                     <option value="" disabled>
-                      {form.roomNumber ? 'Select bed...' : 'Select room first'}
+                      {form.roomNumber
+                        ? isRtl
+                          ? 'اختر السرير...'
+                          : 'Select bed...'
+                        : isRtl
+                        ? 'اختر الغرفة أولاً'
+                        : 'Select room first'}
                     </option>
                     {beds.map((b) => (
                       <option key={b} value={b}>
@@ -413,9 +474,10 @@ function AddStayContent() {
                   </select>
                 </div>
 
+                {/* Matches CurexMind.API/Enums/StayType.cs: Inpatient=0, PostOp=1, CriticalCare=2 */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Stay Type *
+                    {isRtl ? 'نوع الإقامة *' : 'Stay Type *'}
                   </label>
                   <select
                     name="stayType"
@@ -424,16 +486,21 @@ function AddStayContent() {
                     className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-dark-border rounded-xl text-sm bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-100"
                     required
                   >
-                    <option value="0">General Admission</option>
-                    <option value="1">Surgery</option>
-                    <option value="2">Observation</option>
-                    <option value="3">Emergency</option>
+                    <option value="0">
+                      {isRtl ? 'إقامة داخلية (Inpatient)' : 'Inpatient'}
+                    </option>
+                    <option value="1">
+                      {isRtl ? 'ما بعد الجراحة (Post-Op)' : 'Post-Op'}
+                    </option>
+                    <option value="2">
+                      {isRtl ? 'رعاية حرجة / مركزة (Critical Care)' : 'Critical Care'}
+                    </option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Start Date *
+                    {isRtl ? 'تاريخ الدخول *' : 'Start Date *'}
                   </label>
                   <input
                     type="datetime-local"
@@ -447,7 +514,7 @@ function AddStayContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    End Date (Expected)
+                    {isRtl ? 'تاريخ الخروج المتوقع' : 'End Date (Expected)'}
                   </label>
                   <input
                     type="datetime-local"
@@ -460,7 +527,7 @@ function AddStayContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Estimated Duration
+                    {isRtl ? 'المدة التقديرية' : 'Estimated Duration'}
                   </label>
                   <div className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-dark-border rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400">
                     {calculateDuration()}
@@ -470,13 +537,17 @@ function AddStayContent() {
 
               <div className="pt-2">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Notes
+                  {isRtl ? 'ملاحظات' : 'Notes'}
                 </label>
                 <textarea
                   name="notes"
                   value={form.notes}
                   onChange={handleChange}
-                  placeholder="Write stay admission description, symptoms, doctor directives or room requirements..."
+                  placeholder={
+                    isRtl
+                      ? 'اكتب وصف الإقامة، الأعراض، توجيهات الطبيب أو متطلبات الغرفة...'
+                      : 'Write stay admission description, symptoms, doctor directives or room requirements...'
+                  }
                   className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-dark-border rounded-xl text-sm bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-100 h-24 resize-none"
                 />
               </div>
@@ -487,24 +558,26 @@ function AddStayContent() {
             <button
               type="button"
               onClick={() => router.push('/stays')}
-              className="px-5 py-2.5 bg-white dark:bg-dark-surface border border-slate-300 dark:border-dark-border text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-sm"
+              className="h-11 px-5 bg-white dark:bg-dark-surface border border-slate-300 dark:border-dark-border text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-sm cursor-pointer"
             >
-              Cancel
+              {isRtl ? 'إلغاء' : 'Cancel'}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 bg-brand-600 text-white text-sm font-bold rounded-xl hover:bg-brand-700 transition-colors shadow-md disabled:opacity-50 flex items-center gap-2"
+              className="h-11 px-6 bg-brand-600 text-white text-sm font-bold rounded-xl hover:bg-brand-700 transition-colors shadow-md disabled:opacity-50 flex items-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Saving...</span>
+                  <span>{isRtl ? 'جاري الحفظ...' : 'Saving...'}</span>
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4" />
-                  <span>Save Stay Admission</span>
+                  <span>
+                    {isRtl ? 'حفظ تسجيل الإقامة' : 'Save Stay Admission'}
+                  </span>
                 </>
               )}
             </button>
@@ -519,8 +592,8 @@ export default function AddStayPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex justify-center p-12">
-          <Loader2 className="h-8 w-8 text-brand-600 animate-spin" />
+        <div className="p-6">
+          <SkeletonCard className="min-h-[360px]" />
         </div>
       }
     >

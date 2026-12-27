@@ -5,6 +5,7 @@ using CurexMind.API.Entities;
 using CurexMind.API.Enums;
 using CurexMind.API.Settings;
 using CurexMind.Tests.Helpers;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -70,6 +71,9 @@ namespace CurexMind.Tests.Fixtures
                 {
                     options.UseInMemoryDatabase(_dbName);
                 });
+
+                services.AddDataProtection()
+                    .UseEphemeralDataProtectionProvider();
                 // Build service provider to initialize schema and seed controlled test data
                 var sp = services.BuildServiceProvider();
                 using var scope = sp.CreateScope();

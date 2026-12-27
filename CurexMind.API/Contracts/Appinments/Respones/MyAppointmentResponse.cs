@@ -10,7 +10,8 @@ namespace CurexMind.API.Contracts.Appinments.Respones
       AppointmentType Type,
       AppointmentStatus Status,
       bool IsPaid,
-      bool IsConfirmed
+      bool IsConfirmed,
+      Guid DoctorId = default
   );
 
 }

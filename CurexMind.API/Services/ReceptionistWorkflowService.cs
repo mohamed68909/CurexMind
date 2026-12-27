@@ -245,6 +245,21 @@ namespace CurexMind.API.Services
                                 queueToken.PrintableSlipText
                             );
 
+                            // Resolve valid ServiceTypeId ("Consultation") to prevent FK_Invoices_ServiceTypes_ServiceTypeId violation on SQL Server
+                            var consultationServiceType = await _context.ServiceTypes
+                                .FirstOrDefaultAsync(st => st.Name == "Consultation", cancellationToken)
+                                ?? await _context.ServiceTypes.FirstOrDefaultAsync(cancellationToken);
+
+                            if (consultationServiceType == null)
+                            {
+                                consultationServiceType = new ServiceType
+                                {
+                                    Id = Guid.Parse("44444444-4444-4444-4444-444444444444"),
+                                    Name = "Consultation"
+                                };
+                                await _context.ServiceTypes.AddAsync(consultationServiceType, cancellationToken);
+                            }
+
                             // Auto-generate consultation fee invoice
                             var fee = doctor.Price > 0 ? doctor.Price : 200m;
                             var invoice = new Invoice
@@ -254,9 +269,11 @@ namespace CurexMind.API.Services
                                 PatientId = patient.PatientId,
                                 DoctorId = doctor.Id,
                                 ClinicId = clinic.Id,
+                                ServiceTypeId = consultationServiceType.Id,
                                 TotalAmountEGP = fee,
                                 FinalAmountEGP = fee,
                                 PaidAmountEGP = 0,
+                                PaymentMethod = "Pending",
                                 InvoiceDate = DateTime.UtcNow,
                                 Status = InvoiceStatus.Unpaid,
                                 VisitDate = DateTime.UtcNow,
@@ -285,7 +302,10 @@ namespace CurexMind.API.Services
                     if (transaction != null) await transaction.RollbackAsync(cancellationToken);
                     var inner = ex.InnerException?.Message ?? ex.Message;
                     _logger.LogError(ex, "Error in quick walk-in registration: {Error}", inner);
-                    return Result.Failure<QuickWalkInResponse>(new Error("Reception.WalkInFailed", inner));
+                    return Result.Failure<QuickWalkInResponse>(new Error(
+                        "Reception.WalkInFailed",
+                        "An unexpected error occurred while registering the walk-in patient.",
+                        StatusCodes.Status500InternalServerError));
                 }
             });
         }
